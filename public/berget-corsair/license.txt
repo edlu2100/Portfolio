@@ -1,0 +1,8 @@
+Model Information:
+* title:	Plane Corsair F4U-4 low poly edition
+* source:	https://sketchfab.com/3d-models/plane-corsair-f4u-4-low-poly-edition-b2c835f8356346ae8504ceec352cd692
+* author:	The lighthouse keeper (https://sketchfab.com/geminga)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

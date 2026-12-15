@@ -27,17 +27,10 @@ export default function ThemeToggle() {
   const label = theme === 'dark' ? t.nav.themeLight : t.nav.themeDark
   return (
     <button
+      type="button"
       onClick={toggleTheme}
       title={label}
       aria-label={label}
-      style={{
-        background: 'none', border: 'none', padding: '2px',
-        cursor: 'pointer', display: 'flex', alignItems: 'center',
-        color: 'var(--color-text-muted)',
-        transition: 'color 0.3s ease, transform 0.3s ease',
-      }}
-      onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--color-text)'; el.style.transform = 'scale(1.15)' }}
-      onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.color = 'var(--color-text-muted)'; el.style.transform = 'scale(1)' }}
     >
       {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
     </button>

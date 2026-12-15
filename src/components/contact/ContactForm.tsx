@@ -1,6 +1,5 @@
-import { useRef, useState, useEffect } from "react";
-import emailjs from "@emailjs/browser";
-import { SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY } from "../../config/emailjs";
+import { useRef, useState } from "react";
+import { sendContactForm } from "../../config/emailjs";
 import { useMobile } from "../../hooks/useMobile";
 import SuccessMessage from "./SuccessMessage";
 
@@ -33,33 +32,12 @@ export default function ContactForm({ c, color, theme, visible }: Props) {
   const [focused, setFocused] = useState<string | null>(null);
   const isMobile = useMobile(860);
 
-  // Initialize EmailJS on mount
-  useEffect(() => {
-    if (PUBLIC_KEY) {
-      emailjs.init(PUBLIC_KEY);
-      console.log("EmailJS initialized with public key");
-    } else {
-      console.warn("PUBLIC_KEY not found - EmailJS will not work");
-    }
-  }, []);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!formRef.current) return;
     setStatus("sending");
     try {
-      console.log(
-        "Sending form with SERVICE_ID:",
-        SERVICE_ID,
-        "TEMPLATE_ID:",
-        TEMPLATE_ID,
-      );
-      const result = await emailjs.sendForm(
-        SERVICE_ID,
-        TEMPLATE_ID,
-        formRef.current,
-      );
-      console.log("EmailJS response:", result);
+      await sendContactForm(formRef.current);
       setStatus("success");
       formRef.current.reset();
     } catch (error) {

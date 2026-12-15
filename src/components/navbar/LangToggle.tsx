@@ -1,25 +1,16 @@
-import { useLanguage, type Language } from '../../context/LanguageContext'
+import { useLanguage } from '../../context/LanguageContext'
 
 export default function LangToggle() {
   const { language, setLanguage } = useLanguage()
   const next = language === 'sv' ? 'en' : 'sv'
+  const label = next === 'en' ? 'Switch to English' : 'Byt till svenska'
   return (
     <button
-      onClick={() => setLanguage(next as Language)}
-      aria-label="Byt språk"
-      title={language === 'sv' ? 'Switch to English' : 'Byt till svenska'}
-      style={{
-        cursor: 'pointer',
-        border: 'none',
-        background: 'none',
-        padding: 0,
-        fontSize: '1.25rem',
-        lineHeight: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: "2px"
-      }}
+      type="button"
+      className="portfolio-language-button"
+      onClick={() => setLanguage(next)}
+      aria-label={label}
+      title={label}
     >
       {language === 'sv' ? '🇬🇧' : '🇸🇪'}
     </button>

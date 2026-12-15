@@ -1,0 +1,89 @@
+.welcome-page {
+  --welcome-ink: #f4efe6;
+  --welcome-muted: #b7c3d0;
+  --welcome-line: #cbd9ee29;
+  --welcome-accent: #ead4a6;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  color: var(--welcome-ink);
+  background:
+    radial-gradient(ellipse at 52% 48%, #2c4965 0%, #233d542e 54%, transparent 76%),
+    radial-gradient(ellipse at 8% 93%, #5844312e 0%, transparent 48%),
+    linear-gradient(150deg, #0a1422, #111e30 65%, #0c1726);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.welcome-header { border-bottom: 1px solid var(--welcome-line); }
+.welcome-content { width: min(100% - 44px, 1060px); margin: auto; padding: clamp(42px, 9svh, 116px) 0; }
+.welcome-intro { margin: 0 auto clamp(30px, 5vw, 58px); text-align: center; }
+.welcome-intro h1 {
+  margin: 0;
+  font: 400 clamp(37px, 7.1vw, 91px)/1.07 Georgia, "Times New Roman", serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.welcome-intro p { margin: 0; color: var(--welcome-muted); font-size: clamp(15px, 1.65vw, 19px); line-height: 1.6; }
+.welcome-roll-line { display: block; overflow: hidden; padding: .08em .1em .2em; }
+.welcome-roll-text { display: block; animation: welcome-roll-in 780ms cubic-bezier(.2, .75, .2, 1) both; }
+.welcome-roll-text--title { animation-delay: 80ms; }
+.welcome-roll-text--subtitle { animation-delay: 240ms; }
+@keyframes welcome-roll-in {
+  from { opacity: 0; transform: translateY(112%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.welcome-choices {
+  display: grid;
+  width: min(100%, 660px);
+  margin: 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  animation: welcome-choices-in 520ms 340ms ease-out both;
+}
+@keyframes welcome-choices-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.welcome-card {
+  min-height: 90px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(11px, 2vw, 17px);
+  padding: 16px 21px;
+  border: 1px solid var(--welcome-line);
+  border-radius: 13px;
+  color: inherit;
+  text-decoration: none;
+  background-color: #122235c9;
+  transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease;
+}
+.welcome-card:hover { transform: translateY(-2px); border-color: #dec99e94; background-color: #223b52; }
+.welcome-card:focus-visible { outline: 2px solid var(--welcome-accent); outline-offset: 4px; }
+.welcome-card-icon { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #ead4a638; border-radius: 10px; color: var(--welcome-accent); background: #ead4a611; }
+.welcome-card-icon svg { width: 21px; height: 21px; }
+.welcome-card-copy { font: 400 clamp(21px, 2.7vw, 27px)/1.25 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+.welcome-card-arrow { width: 19px; height: 19px; color: var(--welcome-accent); transition: transform 200ms ease; }
+.welcome-card:hover .welcome-card-arrow { transform: translateX(3px); }
+@media (max-width: 600px) {
+  .welcome-content { width: calc(100% - 38px); padding: 55px 0; }
+  .welcome-intro h1 { font-size: clamp(32px, 9.5vw, 54px); }
+  .welcome-choices { width: min(100%, 390px); grid-template-columns: 1fr; gap: 10px; }
+  .welcome-card { min-height: 76px; padding: 13px 15px; }
+}
+[data-theme='light'] .welcome-page {
+  --welcome-ink: #1b2c3c;
+  --welcome-muted: #526170;
+  --welcome-line: #213d5626;
+  --welcome-accent: #785c33;
+  background:
+    radial-gradient(ellipse at 52% 45%, #e1eaf2, transparent 70%),
+    linear-gradient(150deg, #f8f5ef, #eef2f4 65%, #f6f1e8);
+}
+[data-theme='light'] .welcome-card { background-color: #fffdf8e6; }
+[data-theme='light'] .welcome-card:hover { border-color: #785c3380; background-color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-card, .welcome-card-arrow { transition: none; }
+  .welcome-card:hover, .welcome-card:hover .welcome-card-arrow { transform: none; }
+  .welcome-roll-text, .welcome-choices { animation: none; }
+}

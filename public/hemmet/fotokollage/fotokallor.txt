@@ -1,0 +1,21 @@
+Fotokollaget i Hemmet
+
+Byt ut 01.webp till 06.webp mot dina egna bilder. Behåll filnamnen och använd
+gärna samma höjd–bredd-förhållande som de provisoriska bilderna.
+
+01  Åreskutan, Riksantikvarieämbetet, inga kända upphovsrättsrestriktioner
+    https://commons.wikimedia.org/wiki/File:%C3%85reskutan_mountain_and_skiers,_%C3%85re,_J%C3%A4mtland,_Sweden_(32133864792).jpg
+02  Befintligt porträtt från portfolion
+03  Dundret, Smiley.toerist, CC BY-SA 3.0. Beskuret och konverterat till WebP.
+    https://commons.wikimedia.org/wiki/File:G%C3%A4llivare_dundret.jpg
+    https://creativecommons.org/licenses/by-sa/3.0/
+04  Kalix kyrka, Riksantikvarieämbetet, public domain
+    https://commons.wikimedia.org/wiki/File:Kalix_kyrka_-_KMB_-_16000200149907.jpg
+05  Gamla Linköping, Hayashika, public domain
+    https://commons.wikimedia.org/wiki/File:Gamla_linkoping.jpg
+06  Cottesloe Beach, Michael Spencer, CC BY 2.0. Beskuret och konverterat till WebP.
+    https://commons.wikimedia.org/wiki/File:Cottesloe_Beach,_Perth,_Western_Australia_(4431664542).jpg
+    https://creativecommons.org/licenses/by/2.0/
+
+MacBook Pro Closed, NoXiou5
+https://sketchfab.com/3d-models/macbook-pro-closed-d04673abef734de880de4f9842126b0d

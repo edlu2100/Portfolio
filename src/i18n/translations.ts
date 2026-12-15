@@ -8,6 +8,7 @@ export const translations = {
                 { label: 'Erfarenhet', href: '#erfarenhet' },
                 { label: 'Kompetenser', href: '#kompetenser' },
                 { label: 'Kontakt', href: '#kontakt' },
+                { label: 'Berget', href: '/berget/?lang=sv' },
             ],
             openMenu: 'Öppna meny',
             closeMenu: 'Stäng meny',
@@ -114,6 +115,7 @@ export const translations = {
             close: 'Stäng',
             items: [
                 {
+                    startDate: '2026-07',
                     year: 'Jul 2026 – Aug 2026',
                     role: 'Forward Deployed AI Engineer Intern',
                     company: 'Nordic Capital',
@@ -122,6 +124,7 @@ export const translations = {
                     tags: ['Generativ AI', 'LLM'],
                 },
                 {
+                    startDate: '2025-04',
                     year: 'Apr 2025 – Nuvarande',
                     role: 'Systemutvecklare',
                     company: 'Skymaker AB',
@@ -129,6 +132,7 @@ export const translations = {
                     tags: ['TypeScript', 'Dynamaker'],
                 },
                 {
+                    startDate: '2025-11',
                     year: 'Nov 2025 – Dec 2025',
                     role: 'Shopify-utvecklare & e-handelskonsult',
                     company: 'Frilans',
@@ -136,6 +140,7 @@ export const translations = {
                     tags: ['Shopify', 'JavaScript', 'CSS'],
                 },
                 {
+                    startDate: '2024-03',
                     year: 'Mar 2024 – Nuvarande',
                     role: 'Ledamot, Teknologrådet',
                     company: 'Sveriges Ingenjörer',
@@ -143,6 +148,7 @@ export const translations = {
                     tags: [],
                 },
                 {
+                    startDate: '2024-11',
                     year: 'Nov 2024 – Jun 2026',
                     role: 'Samordnare för studentambassadörer',
                     company: 'Sveriges Ingenjörer',
@@ -150,6 +156,7 @@ export const translations = {
                     tags: ['Ledarskap', 'Marknadsföring', 'Sälj'],
                 },
                 {
+                    startDate: '2025-01',
                     year: 'Jan 2025 – Jun 2025',
                     role: 'Ekonomiassistent',
                     company: 'Solann AB',
@@ -157,6 +164,7 @@ export const translations = {
                     tags: ['Odoo', 'Bokföring', 'Ekonomi'],
                 },
                 {
+                    startDate: '2024',
                     year: '2024 – 2026',
                     role: 'Ordförande & Vice Ordförande, Webgroup',
                     company: 'Linköpings universitet',
@@ -164,6 +172,7 @@ export const translations = {
                     tags: ['Ledarskap', 'Projektledning'],
                 },
                 {
+                    startDate: '2021-06',
                     year: 'Jun 2021 – Aug 2024',
                     role: 'Processoperatör',
                     company: 'LKAB',
@@ -171,6 +180,7 @@ export const translations = {
                     tags: [],
                 },
                 {
+                    startDate: '2019',
                     year: '2019 – 2024',
                     role: 'Elitsatsande alpin skidåkare',
                     company: 'Team Bauhaus, Svenska Skidförbundet',
@@ -260,6 +270,7 @@ export const translations = {
                 { label: 'Experience', href: '#erfarenhet' },
                 { label: 'Skills', href: '#kompetenser' },
                 { label: 'Contact', href: '#kontakt' },
+                { label: 'The Fun Design', href: '/berget/' },
             ],
             openMenu: 'Open menu',
             closeMenu: 'Close menu',
@@ -369,6 +380,7 @@ export const translations = {
             close: 'Close',
             items: [
                 {
+                    startDate: '2026-07',
                     year: 'Jul 2026  – Aug 2026',
                     role: 'Forward Deployed AI Engineer Intern',
                     company: 'Nordic Capital',
@@ -377,6 +389,7 @@ export const translations = {
                     tags: ['Generative AI', 'LLMs'],
                 },
                 {
+                    startDate: '2025-04',
                     year: 'Apr 2025  – Present',
                     role: 'Software Developer',
                     company: 'Skymaker AB',
@@ -384,6 +397,7 @@ export const translations = {
                     tags: ['TypeScript', 'Dynamaker'],
                 },
                 {
+                    startDate: '2025-11',
                     year: 'Nov 2025 – Dec 2025',
                     role: 'Shopify Developer & E-commerce Consultant',
                     company: 'Freelance',
@@ -391,6 +405,7 @@ export const translations = {
                     tags: ['Shopify', 'JavaScript', 'CSS'],
                 },
                 {
+                    startDate: '2025-03',
                     year: 'Mar 2025 – Present',
                     role: 'Board Member, Technology Council (Teknologrådet)',
                     company: 'Sveriges Ingenjörer',
@@ -398,6 +413,7 @@ export const translations = {
                     tags: [],
                 },
                 {
+                    startDate: '2024-11',
                     year: 'Nov 2024 – Jun 2026',
                     role: 'Lead Coordinator for Student Ambassadors',
                     company: 'Sveriges Ingenjörer',
@@ -405,6 +421,7 @@ export const translations = {
                     tags: ['Leadership', 'Marketing', 'Sales'],
                 },
                 {
+                    startDate: '2025-01',
                     year: 'Jan 2025 – Jun 2025',
                     role: 'Finance Assistant',
                     company: 'Solann AB',
@@ -412,6 +429,7 @@ export const translations = {
                     tags: ['Odoo', 'Accounting', 'Finance'],
                 },
                 {
+                    startDate: '2024',
                     year: '2024 – 2026',
                     role: 'Chair & Vice Chair, Webgroup',
                     company: 'Linköping University',
@@ -419,6 +437,7 @@ export const translations = {
                     tags: ['Leadership', 'Project Management'],
                 },
                 {
+                    startDate: '2021-06',
                     year: 'Jun 2021 – Aug 2024',
                     role: 'Process Operator',
                     company: 'LKAB',
@@ -426,6 +445,7 @@ export const translations = {
                     tags: [],
                 },
                 {
+                    startDate: '2021',
                     year: '2021 – 2024',
                     role: 'Elite Alpine Skier',
                     company: 'Team Bauhaus, Sweden ski Association',
