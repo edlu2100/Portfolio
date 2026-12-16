@@ -2,14 +2,16 @@ import * as THREE from 'three'
 import type { Language } from '../context/LanguageContext'
 import type { Theme } from '../context/ThemeContext'
 import { cabinHang, cabinScale, cableSpeed } from './lift'
-import { createCabinInterior, createStudio, monitorPanel } from './interiors'
+import { createCabinInterior, createStudio, createWorkshop, garageOffset, garagePassage, garageSkiRack, garageTable, monitorPanel, studioFloorPlant } from './interiors'
+import type { WorkshopPin } from './workshopContent'
 import { createSkis, traceRun } from './ski'
 import { createMountain } from './model'
 import { islandDistance } from './terrain'
 import { bikeLane, createTraffic } from './traffic'
 import { avalanchePosts, bikeStart, boarding, finishCabin, fullTurn, futurePoint, roadHeight, roadPoint, seededRandom, slopePoint, roadWidth, distanceToRoad, type Landmark } from './routes'
 
-export type Mode = 'map' | 'explore' | 'lift' | 'approach' | 'studio' | 'slalom' | 'return'
+export type Mode = 'map' | 'explore' | 'lift' | 'approach' | 'studio' | 'workshop' | 'slalom' | 'return'
+export type WorkshopView = 'room' | 'overview' | 'projects'
 export type Controls = {
   mode: Mode
   theme: Theme
@@ -23,10 +25,13 @@ export type Controls = {
   roomStrafe: number
   musicPlaying: boolean
   studioPlan: boolean
+  studioWalkMode: boolean
   studioDesk: boolean
   studioWide: boolean
   studioCollage: boolean
   studioGoals: boolean
+  workshopView: WorkshopView
+  workshopWalkMode: boolean
   mouseLocked: boolean
   gate: number | null
 }
@@ -37,6 +42,9 @@ type SceneOptions = {
   host: HTMLDivElement
   pins: Record<Landmark, HTMLButtonElement | null>
   deskPins: Record<RoomPin, HTMLButtonElement | null>
+  workshopPins: Record<WorkshopPin, HTMLButtonElement | null>
+  projectTableButton: () => HTMLButtonElement | null
+  garageDoor: () => HTMLButtonElement | null
   collageTargets: (HTMLDivElement | null)[]
   finishPin: () => HTMLButtonElement | null
   monitor: () => HTMLDivElement | null
@@ -52,6 +60,7 @@ type SceneOptions = {
   onLiftDone: () => void
   onApproachDone: () => void
   onReturnDone: () => void
+  onGaragePassage: (destination: 'studio' | 'workshop') => void
   onUnavailable: () => void
 }
 
@@ -127,7 +136,7 @@ function createClouds() {
   return { clouds, material }
 }
 
-export function mountMountain({ host, pins, deskPins, collageTargets, finishPin, monitor, gateMarker, closure, gateCount, educationCount, controls, onAim, onSettled, onBoardingDone, onEducationStage, onLiftDone, onApproachDone, onReturnDone, onUnavailable }: SceneOptions, terrainAsset?: THREE.Mesh) {
+export function mountMountain({ host, pins, deskPins, workshopPins, projectTableButton, garageDoor, collageTargets, finishPin, monitor, gateMarker, closure, gateCount, educationCount, controls, onAim, onSettled, onBoardingDone, onEducationStage, onLiftDone, onApproachDone, onReturnDone, onGaragePassage, onUnavailable }: SceneOptions, terrainAsset?: THREE.Mesh) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' })
   renderer.setClearColor(0x000000, 0)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -146,7 +155,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   scene.add(hemi, sun, rim)
 
   const assets = new AbortController()
-  const { world, cabins, surface, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, terrain, studioEntrance, entrancePin, riderPaths, walkObstacles } = createMountain(closure, gateCount, assets.signal, terrainAsset)
+  const { world, cabins, surface, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, terrain, studioEntrance, workshopEntrance, entrancePin, riderPaths, walkObstacles } = createMountain(closure, gateCount, assets.signal, terrainAsset)
   const flurries = createFlurries()
   const horizon = createHorizon()
   const { clouds, material: cloudMaterial } = createClouds()
@@ -160,10 +169,20 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   cabin.scale.setScalar(cabinScale)
   const { room, ambient: roomAmbient, key: roomKey, windowLight, screenGlow, outside, enclosure, entryWall, rearWall, skyPaint, roomPins, collage, speakerDrivers, lampLight, readingLight, monitorCorners, monitorDisplay, refreshDesktopScreen, loadRoomPhotos } = createStudio(assets.signal)
   const roomPinNames = Object.keys(roomPins) as RoomPin[]
+  let workshopScene: ReturnType<typeof createWorkshop> | null = null
   const traffic = createTraffic(assets.signal)
   world.add(traffic.group)
   scene.add(world, horizon.group, clouds, flurries, cabin, room, skis)
   host.appendChild(renderer.domElement)
+
+  function ensureWorkshop() {
+    if (!workshopScene) {
+      workshopScene = createWorkshop(assets.signal)
+      scene.add(workshopScene.room)
+      applyTheme(controls().theme)
+    }
+    return workshopScene
+  }
 
   function landmark(x: number, z: number, height: number) {
     return new THREE.Vector3(x, surface(x, z) + height, z)
@@ -176,6 +195,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     lift: landmark(finishCabin.x, finishCabin.z + 0.8, 3.1),
     future: landmark(futurePoint.x, futurePoint.z, 3.45),
     studio: studioEntrance,
+    workshop: workshopEntrance.clone().add(new THREE.Vector3(0, 0.62, 0)),
     mine: entrancePin.clone().add(new THREE.Vector3(0, -0.91, -0.26)),
   }
   const screen = new THREE.Vector3()
@@ -224,6 +244,24 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   let roomTilt = 0.5
   let targetRoomAngle = roomAngle
   let targetRoomTilt = roomTilt
+  let workshopAngle = Math.PI + 0.20
+  let workshopTilt = 0.81
+  let targetWorkshopAngle = workshopAngle
+  let targetWorkshopTilt = workshopTilt
+  let workshopZoom = 1
+  let targetWorkshopZoom = 1
+  let studioHeading = -0.34
+  let workshopHeading = -0.03
+  let studioPitch = -0.07
+  let workshopPitch = -0.18
+  let passageArrival: { x: number; z: number; yaw: number; pitch: number } | null = null
+  const passageBoundary = (garagePassage.studioWall + garageOffset.z + garagePassage.garageWall) / 2
+  const tableCenter = new THREE.Vector3(0, garageTable.y, garageTable.z)
+  const projectCameraUp = new THREE.Vector3(-Math.sin(garageTable.heading), 0, -Math.cos(garageTable.heading))
+  const projectCameraRotation = new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().lookAt(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), projectCameraUp),
+  )
+  const workshopWalker = new THREE.Vector3(0, 1.68, 3.42)
   let deskBlend = 0
   let collageBlend = 0
   let goalsBlend = 0
@@ -295,6 +333,13 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     lampLight.intensity = night ? 21 : 3
     readingLight.intensity = night ? 14 : 4
     screenGlow.intensity = night ? 0.58 : 0.26
+    if (workshopScene) {
+      workshopScene.sky.color.set(night ? '#516480' : '#b8cbd7')
+      workshopScene.ambient.intensity = night ? 0.85 : 1.6
+      workshopScene.key.intensity = night ? 16 : 13
+      workshopScene.windowLight.intensity = night ? 2 : 15
+      workshopScene.warmLamp.intensity = night ? 16 : 13
+    }
     for (const lamp of lamps) lamp.visible = night
     const colors = night ? ['#6b80a8', '#536d99', '#3e5b82'] : ['#b2c9d6', '#99b5c8', '#7c9fb7']
     horizon.materials.forEach((material, index) => material.color.set(colors[index]))
@@ -442,6 +487,18 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     }
   }
 
+  const insidePassage = (x: number, center: number) => Math.abs(x - center) < garagePassage.width / 2 - 0.15
+  function crossGarageDoor(destination: 'studio' | 'workshop', position: THREE.Vector3, yaw: number, pitch: number) {
+    if (passageArrival) return
+    const fromGarage = destination === 'studio'
+    passageArrival = {
+      x: position.x + (fromGarage ? garageOffset.x : 0),
+      z: position.z + (fromGarage ? garageOffset.z : 0),
+      yaw, pitch,
+    }
+    onGaragePassage(destination)
+  }
+
   function showStudio(dt: number, state: Controls) {
     const { studioPlan: plan, studioDesk: desk } = state
     const spring = drift() ? 1 - Math.exp(-dt * 5.4) : 1
@@ -456,23 +513,26 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       entryWall.visible = true
       rearWall.visible = true
       updateLook(dt, state)
-      const yaw = -0.34 - lookX
-      const pitch = -0.07 + lookY
-      if (!desk && !state.studioGoals && !state.paused) {
+      const yaw = studioHeading - lookX
+      const pitch = THREE.MathUtils.clamp(studioPitch + lookY, -1.08, 1.08)
+      if (state.studioWalkMode && !desk && !state.studioGoals && !state.paused) {
         const length = Math.max(1, Math.hypot(state.roomForward, state.roomStrafe))
         const forward = state.roomForward * dt * 2.75 / length
         const sideways = state.roomStrafe * dt * 3.25 / length
         const dx = Math.sin(yaw) * forward + Math.cos(yaw) * sideways
         const dz = -Math.cos(yaw) * forward + Math.sin(yaw) * sideways
         const x = THREE.MathUtils.clamp(walker.x + dx, -3.04, 3.06)
-        const z = THREE.MathUtils.clamp(walker.z + dz, -3.2, 3.28)
-        const clear = (x: number, z: number) => !(x > -1.65 && x < 2.01 && z < -2.06)
+        const z = THREE.MathUtils.clamp(walker.z + dz, -3.27, 3.82)
+        const clear = (x: number, z: number) => (z <= 3.35 || insidePassage(x, garagePassage.studioX))
+          && !(x > -1.65 && x < 2.01 && z < -2.06)
           && !(x < -1.69 && z > 0.42 && z < 2.62)
           && Math.hypot((x + 0.81) / 0.56, (z - 1.54) / 0.71) > 1
           && !(x > 2.57 && z > -1.94 && z < -0.65)
-          && !(x > 1.76 && z > 2.88)
+          && Math.hypot(x - studioFloorPlant.x, z - studioFloorPlant.z) > studioFloorPlant.radius + 0.13
+          && !(x > -1.20 && x < 0.26 && z > 2.80)
         if (clear(x, walker.z)) walker.x = x
         if (clear(walker.x, z)) walker.z = z
+        if (walker.z > passageBoundary) crossGarageDoor('workshop', walker, yaw, pitch)
       }
       const roomFov = (camera.aspect < 0.82 ? 74 : 62) * Math.max(0.67, roomZoom)
       const deskDistance = 1.53
@@ -501,6 +561,82 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     entryWall.visible = camera.position.x < 3.27
     rearWall.visible = camera.position.z < 3.48
     camera.lookAt(0, 0.71, -0.21)
+  }
+
+  function showWorkshop(dt: number, state: Controls) {
+    const workshop = ensureWorkshop()
+    const spring = drift() ? 1 - Math.exp(-dt * 5.2) : 1
+    const inRoom = state.workshopView === 'room'
+    const showWalls = state.workshopView !== 'projects'
+    workshop.roof.visible = workshop.outside.visible = inRoom
+    workshop.houseWall.visible = workshop.displayWall.visible = showWalls
+    workshop.leftWall.visible = workshop.rightWall.visible = showWalls
+
+    if (state.workshopView === 'projects') {
+      // Frame the entire tabletop in portrait and landscape layouts.
+      const fov = 40
+      const halfHeight = Math.max(garageTable.depth / 1.34, garageTable.width / (1.76 * camera.aspect))
+      const distance = halfHeight / Math.tan(THREE.MathUtils.degToRad(fov / 2))
+      point.set(0, garageTable.y + distance, garageTable.z)
+      camera.position.lerp(point, spring)
+      turn.set(0, garageTable.y, garageTable.z)
+      if (camera.position.distanceToSquared(point) < 0.0001) {
+        camera.position.copy(point)
+        camera.quaternion.copy(projectCameraRotation)
+        camera.fov = fov
+      } else {
+        const look = new THREE.Matrix4().lookAt(camera.position, turn, projectCameraUp)
+        camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(look), spring)
+        camera.fov = THREE.MathUtils.lerp(camera.fov, fov, spring)
+      }
+      return
+    }
+
+    workshopAngle = THREE.MathUtils.lerp(workshopAngle, targetWorkshopAngle, spring)
+    workshopTilt = THREE.MathUtils.lerp(workshopTilt, targetWorkshopTilt, spring)
+    workshopZoom = THREE.MathUtils.lerp(workshopZoom, targetWorkshopZoom, spring)
+
+    if (inRoom) {
+      updateLook(dt, state)
+      const yaw = workshopHeading - lookX
+      const pitch = THREE.MathUtils.clamp(workshopPitch + lookY, -1.08, 1.08)
+      if (state.workshopWalkMode && !state.paused && (state.roomForward || state.roomStrafe)) {
+        const length = Math.max(1, Math.hypot(state.roomForward, state.roomStrafe))
+        const forward = state.roomForward * dt * 2.8 / length
+        const sideways = state.roomStrafe * dt * 2.8 / length
+        const x = workshopWalker.x + Math.sin(yaw) * forward + Math.cos(yaw) * sideways
+        const z = workshopWalker.z - Math.cos(yaw) * forward + Math.sin(yaw) * sideways
+        const clear = (px: number, pz: number) => px > -3.79 && px < 3.67 && pz > -4.34 && pz < 3.67
+          && (pz > -3.82 || insidePassage(px, garagePassage.garageX))
+          && !(Math.abs(px) < 2.57 && pz > -0.99 && pz < 1.91)
+          && !(px > -1.40 && px < 3.20 && pz > 3.01)
+          && !(px < -2.58 && pz > -0.46 && pz < 1.99)
+          && !(Math.abs(px - garageSkiRack.x) < garageSkiRack.width / 2 + 0.17 && pz < garageSkiRack.z + 0.38)
+          && !(px > -0.37 && px < 1.30 && pz < -3.55)
+          && !(Math.abs(px - (garagePassage.garageX + garagePassage.width / 2)) < 0.14 && pz > -4.03 && pz < -2.92)
+        if (clear(x, workshopWalker.z)) workshopWalker.x = x
+        if (clear(workshopWalker.x, z)) workshopWalker.z = z
+        if (workshopWalker.z < passageBoundary - garageOffset.z) crossGarageDoor('studio', workshopWalker, yaw, pitch)
+      }
+      camera.fov = camera.aspect < 0.82 ? 74 : 62
+      camera.position.copy(workshopWalker)
+      turn.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(5).add(workshopWalker)
+      camera.lookAt(turn)
+      return
+    }
+
+    const scale = 9.4 * Math.max(1, 0.70 / camera.aspect) * workshopZoom
+    const ring = scale * Math.cos(workshopTilt)
+    point.set(Math.sin(workshopAngle) * ring, scale * Math.sin(workshopTilt) + 1, Math.cos(workshopAngle) * ring)
+    camera.position.lerp(point, spring)
+    workshop.leftWall.visible = camera.position.x > -4.13
+    workshop.rightWall.visible = camera.position.x < 4.13
+    workshop.houseWall.visible = camera.position.z > garagePassage.garageWall
+    workshop.displayWall.visible = camera.position.z < 4.13
+    turn.set(0, 0.91, -0.17)
+    const desiredRotation = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(camera.position, turn, camera.up))
+    camera.quaternion.slerp(desiredRotation, spring)
+    camera.fov = THREE.MathUtils.lerp(camera.fov, 48, spring)
   }
 
   function showCollage(dt: number, open: boolean) {
@@ -549,6 +685,13 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     camera.lookAt(explorerAim.add(explorer))
   }
 
+  function positionWorkshopTooltip(button: HTMLButtonElement, x: number, y: number) {
+    const inset = Math.min(132, width / 2)
+    const anchor = THREE.MathUtils.clamp(x, inset, width - inset)
+    button.style.setProperty('--tooltip-shift', `${anchor - x}px`)
+    button.toggleAttribute('data-tooltip-below', y < 108)
+  }
+
   function placePin(pin: HTMLButtonElement, position: THREE.Vector3) {
     screen.copy(position).project(camera)
     const visible = screen.z > -1 && screen.z < 1 && Math.abs(screen.x) < 0.96 && Math.abs(screen.y) < 0.92
@@ -556,6 +699,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     pin.style.visibility = visible ? 'visible' : 'hidden'
     pin.style.left = `${x}px`
     pin.style.top = `${y}px`
+    if (visible && pin.dataset.tooltip) positionWorkshopTooltip(pin, x, y)
     if (visible && aiming) considerAim(pin, x, y)
   }
 
@@ -571,9 +715,66 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     for (const name of roomPinNames) {
       const pin = deskPins[name]
       if (!pin) continue
-      if (name === 'collage' && !entryWall.visible) pin.style.visibility = 'hidden'
+      if ((name === 'collage' && !entryWall.visible) || (name === 'garage' && !rearWall.visible)) pin.style.visibility = 'hidden'
       else placePin(pin, roomPins[name])
     }
+  }
+
+  const paperScreen = Array.from({ length: 4 }, () => new THREE.Vector3())
+  function projectWorkshopPaper(corners: THREE.Vector3[], button: HTMLButtonElement | null) {
+    for (const [index, corner] of corners.entries()) paperScreen[index].copy(corner).project(camera)
+    if (paperScreen.some(point => point.z < -1 || point.z > 1)) {
+      if (button) button.style.visibility = 'hidden'
+      return Infinity
+    }
+    const xs = paperScreen.map(point => (point.x + 1) * width / 2)
+    const ys = paperScreen.map(point => (1 - point.y) * height / 2)
+    const left = Math.min(...xs), top = Math.min(...ys)
+    const right = Math.max(...xs), bottom = Math.max(...ys)
+    const w = right - left, h = bottom - top
+    if (right < 0 || left > width || bottom < 0 || top > height || w < 4 || h < 4) {
+      if (button) button.style.visibility = 'hidden'
+      return Infinity
+    }
+    if (!button) return top
+    const style = button.style
+    style.visibility = 'visible'
+    style.left = `${left}px`
+    style.top = `${top}px`
+    style.width = `${w}px`
+    style.height = `${h}px`
+    style.setProperty('--paper-hit', `polygon(${xs.map((x, index) => `${x - left}px ${ys[index] - top}px`).join(',')})`)
+    const x = (left + right) / 2, y = (top + bottom) / 2
+    positionWorkshopTooltip(button, x, y)
+    if (aiming) considerAim(button, x, y)
+    return top
+  }
+
+  function updateWorkshopPins(workshop: ReturnType<typeof createWorkshop>) {
+    let firstPaperY = Infinity
+    for (const [name, corners] of Object.entries(workshop.papers)) {
+      firstPaperY = Math.min(firstPaperY, projectWorkshopPaper(corners, workshopPins[name as WorkshopPin]))
+    }
+    const tableButton = projectTableButton()
+    if (tableButton) {
+      screen.copy(tableCenter).project(camera)
+      const showAbovePapers = firstPaperY < height * 0.88 && Math.abs(screen.x) < 0.88 && Math.abs(screen.y) < 0.92
+      const x = showAbovePapers ? THREE.MathUtils.clamp((screen.x + 1) * width / 2, 24, width - 24) : width / 2
+      const y = showAbovePapers ? firstPaperY - 29 : 0
+      tableButton.style.setProperty('--projects-x', `${x}px`)
+      tableButton.style.setProperty('--projects-y', `${y}px`)
+      positionWorkshopTooltip(tableButton, x, y)
+    }
+    for (const [key, position] of Object.entries(workshop.pins)) {
+      const name = key as WorkshopPin
+      const pin = workshopPins[name]
+      if (!pin) continue
+      if ((name === 'toolbox' || name === 'ideas') && !workshop.displayWall.visible) pin.style.visibility = 'hidden'
+      else placePin(pin, position)
+    }
+    const door = garageDoor()
+    if (door && workshop.houseWall.visible) placePin(door, workshop.doorPin)
+    else if (door) door.style.visibility = 'hidden'
   }
 
   function updateCollageTargets() {
@@ -714,6 +915,8 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       lastTheme = state.theme
     }
     if (state.mode !== lastMode) {
+      const fromStudio = lastMode === 'studio'
+      const fromWorkshop = lastMode === 'workshop'
       if (state.mode === 'lift') {
         liftEducationStage = -1
         if (lastMode === 'return') {
@@ -730,11 +933,26 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       resize()
       gateSignal = undefined
       liftTime = approachTime = travel = velocity = riderOffset = lookX = lookY = segmentFrom = segmentTarget = segmentTime = finishTurn = 0
-      if (state.mode !== 'studio') deskBlend = collageBlend = 0
+      if (state.mode !== 'studio') deskBlend = collageBlend = goalsBlend = 0
       else {
-        walker.set(1.38, 1.68, 2.8)
+        studioHeading = fromWorkshop ? passageArrival?.yaw ?? -0.59 : -0.34
+        studioPitch = passageArrival?.pitch ?? -0.07
+        if (fromWorkshop) walker.set(passageArrival?.x ?? garagePassage.studioX, 1.68, passageArrival?.z ?? 3.02)
+        else walker.set(1.38, 1.68, 2.8)
         loadRoomPhotos()
       }
+      if (state.mode === 'workshop') {
+        workshopPitch = passageArrival?.pitch ?? (fromStudio ? -0.07 : -0.14)
+        if (fromStudio) {
+          workshopWalker.set((passageArrival?.x ?? garagePassage.studioX) - garageOffset.x, 1.68,
+            (passageArrival?.z ?? passageBoundary + 0.13) - garageOffset.z)
+        }
+        else workshopWalker.set(3.42, 1.68, 0)
+        const focusX = fromStudio ? 1.06 : 0.72
+        const focusZ = fromStudio ? 3.78 : 2.63
+        workshopHeading = passageArrival?.yaw ?? Math.atan2(focusX - workshopWalker.x, workshopWalker.z - focusZ)
+      }
+      passageArrival = null
       arrived = false
       projectedPins = 0
     }
@@ -748,12 +966,32 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     const takingLift = state.mode === 'lift'
     const returning = state.mode === 'return'
     const indoor = state.mode === 'studio'
-    horizon.group.visible = !map && !indoor
-    world.visible = clouds.visible = flurries.visible = !indoor
-    hemi.visible = sun.visible = rim.visible = !indoor
+    const inWorkshop = state.mode === 'workshop'
+    const studioConnected = indoor && !state.studioPlan && !state.studioDesk && !state.studioCollage && !state.studioGoals
+    const workshopConnected = inWorkshop && state.workshopView === 'room'
+    const workshop = inWorkshop || studioConnected ? ensureWorkshop() : workshopScene
+    horizon.group.visible = !map && !indoor && !inWorkshop
+    world.visible = clouds.visible = flurries.visible = !indoor && !inWorkshop
+    hemi.visible = sun.visible = rim.visible = !indoor && !inWorkshop
     cabin.visible = takingLift || returning
-    room.visible = indoor
-    fog.density = map || indoor ? 0 : 0.006
+    room.visible = indoor || workshopConnected
+    room.position.set(workshopConnected ? -garageOffset.x : 0, 0, workshopConnected ? -garageOffset.z : 0)
+    roomAmbient.visible = indoor
+    if (workshopConnected) {
+      entryWall.visible = rearWall.visible = enclosure.visible = outside.visible = true
+    }
+    if (workshop) {
+      workshop.room.visible = inWorkshop || studioConnected
+      workshop.room.position.set(studioConnected ? garageOffset.x : 0, 0, studioConnected ? garageOffset.z : 0)
+      workshop.ambient.visible = inWorkshop
+      if (studioConnected) {
+        workshop.roof.visible = workshop.outside.visible = true
+        workshop.leftWall.visible = workshop.rightWall.visible = true
+        workshop.houseWall.visible = workshop.displayWall.visible = true
+      }
+      if (workshop.room.visible) workshop.refreshPapers(state.language)
+    }
+    fog.density = map || indoor || inWorkshop ? 0 : 0.006
     skis.visible = state.mode === 'slalom' || state.mode === 'approach' || state.mode === 'return'
     if (state.mode === 'map') showMap(dt)
     else if (exploring) showExplore(dt, state)
@@ -763,6 +1001,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       showStudio(dt, state)
       showCollage(dt, state.studioCollage)
     }
+    else if (inWorkshop) showWorkshop(dt, state)
     else showSlope(dt, elapsed, state)
 
     if (returning) {
@@ -796,10 +1035,11 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
 
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    aiming = state.mouseLocked && !state.paused && (exploring || (indoor && !state.studioDesk && !state.studioPlan))
+    aiming = state.mouseLocked && !state.paused && (exploring || (indoor && !state.studioDesk && !state.studioPlan) || (inWorkshop && state.workshopWalkMode))
     aimDistance = 32
     closestAim = null
     updatePinPositions(map, exploring)
+    if (inWorkshop && workshop) updateWorkshopPins(workshop)
     if (indoor) {
       monitorDisplay.visible = !state.studioDesk || !state.studioWide
       for (const driver of speakerDrivers) {
@@ -839,6 +1079,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     zoom(direction: number) {
       const factor = Math.exp(direction * 0.17)
       if (controls().mode === 'studio') targetRoomZoom = THREE.MathUtils.clamp(targetRoomZoom * factor, 0.45, 1.42)
+      else if (controls().mode === 'workshop') targetWorkshopZoom = THREE.MathUtils.clamp(targetWorkshopZoom * factor, 0.42, 1.5)
       else {
         targetMapZoom = THREE.MathUtils.clamp(targetMapZoom * factor, closestMapZoom(), 1.42)
       }
@@ -847,6 +1088,11 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       if (controls().mode === 'studio') {
         targetRoomAngle = THREE.MathUtils.clamp(targetRoomAngle - horizontal * 0.0065, -0.25, 1.12)
         targetRoomTilt = THREE.MathUtils.clamp(targetRoomTilt + vertical * 0.0045, 0.17, 1.02)
+        return
+      }
+      if (controls().mode === 'workshop') {
+        targetWorkshopAngle = THREE.MathUtils.clamp(targetWorkshopAngle - horizontal * 0.0065, Math.PI - 0.85, Math.PI + 0.85)
+        targetWorkshopTilt = THREE.MathUtils.clamp(targetWorkshopTilt + vertical * 0.0048, 0.50, 1.32)
         return
       }
       targetAngle -= horizontal * 0.008

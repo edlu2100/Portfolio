@@ -7,7 +7,7 @@ type Copy = {
   portfolio: string
   map: string
   areas: Record<Landmark, string>
-  destinations: Record<'lift' | 'slalom' | 'studio', string>
+  destinations: Record<'lift' | 'slalom' | 'studio' | 'workshop', string>
   zoomIn: string
   zoomOut: string
   mapControl: string
@@ -40,8 +40,8 @@ export const copy: Record<'sv' | 'en', Copy> = {
   sv: {
     portfolio: 'Tillbaka till portfolion',
     map: 'Tillbaka till berget',
-    areas: { lift: 'Ta liften och läs om min utbildning', slalom: 'Min arbetslivserfarenhet', future: 'Framtiden', studio: 'Om mig · hemmet', mine: 'Gruvingången vid LKAB' },
-    destinations: { lift: 'Lift', slalom: 'Erfarenhet', studio: 'Om mig' },
+    areas: { lift: 'Ta liften och läs om min utbildning', slalom: 'Min arbetslivserfarenhet', future: 'Framtiden', studio: 'Om mig · hemmet', workshop: 'Verkstaden', mine: 'Gruvingången vid LKAB' },
+    destinations: { lift: 'Lift', slalom: 'Erfarenhet', studio: 'Om mig', workshop: 'Verkstaden' },
     zoomIn: 'Zooma in', zoomOut: 'Zooma ut',
     mapControl: 'Scrolla för att zooma · Dra för att rotera', mapTouch: 'Nyp för att zooma · Dra för att rotera',
     skiControl: 'Scrolla nedåt för att åka', skiTouch: 'Svep uppåt för att åka',
@@ -64,8 +64,8 @@ export const copy: Record<'sv' | 'en', Copy> = {
   en: {
     portfolio: 'Back to portfolio',
     map: 'Back to the mountain',
-    areas: { lift: 'Ride the lift and explore my education', slalom: 'My work experience', future: 'The future', studio: 'About me · home', mine: 'The LKAB mine entrance' },
-    destinations: { lift: 'Lift', slalom: 'Work experience', studio: 'About me' },
+    areas: { lift: 'Ride the lift and explore my education', slalom: 'My work experience', future: 'The future', studio: 'About me · home', workshop: 'The Workshop', mine: 'The LKAB mine entrance' },
+    destinations: { lift: 'Lift', slalom: 'Work experience', studio: 'About me', workshop: 'Workshop' },
     zoomIn: 'Zoom in', zoomOut: 'Zoom out',
     mapControl: 'Scroll to zoom · Drag to rotate', mapTouch: 'Pinch to zoom · Drag to rotate',
     skiControl: 'Scroll down to ski', skiTouch: 'Swipe up to ski',

@@ -355,15 +355,84 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
   const wallColors = ['#9a6762', '#667f85', '#99795d', '#a16e64']
   const village = villagePlots
   let studioEntrance = new THREE.Vector3()
+  let workshopEntrance = new THREE.Vector3()
+  const garageCenter = new THREE.Vector3()
   village.forEach(({ x, z, scale, turn }, index) => {
-    walkObstacles.push({ x, z, radius: scale * 1.53 })
     const studio = index === 1
-    const chalet = station(x, z, scale, turn, studio ? '#476e6a' : wallColors[index % wallColors.length], studio ? '#385767' : undefined)
+    walkObstacles.push({ x, z, radius: scale * 1.53 })
+    const chalet = station(x, z, scale, turn,
+      studio ? '#476e6a' : wallColors[index % wallColors.length], studio ? '#385767' : undefined)
     if (!studio) return
+
     box(chalet, 0, 0.99, 1.248, 0.53, 1.07, 0.044, '#719585')
     box(chalet, 0.17, 1.09, 1.277, 0.037, 0.093, 0.036, '#e1be87')
     box(chalet, 0, 0.36, 1.53, 0.99, 0.14, 0.38, '#876958')
+    // The large window beside the desk looks out through the back of the house.
+    box(chalet, 0.53, 1.37, -1.193, 1.28, 0.72, 0.07, '#31494c')
+    box(chalet, 0.53, 1.37, -1.235, 1.13, 0.55, 0.028, '#ffc986')
+    box(chalet, 0.53, 1.37, -1.256, 0.054, 0.55, 0.038, '#31494c')
+    box(chalet, 0.53, 1.37, -1.256, 1.13, 0.044, 0.038, '#31494c')
     studioEntrance = new THREE.Vector3(x + Math.sin(turn) * 1.47, chalet.position.y + 2.12, z + Math.cos(turn) * 1.47)
+
+    const garageX = -2.72
+    garageCenter.copy(chalet.localToWorld(new THREE.Vector3(garageX, 0, 0)))
+    walkObstacles.push({ x: garageCenter.x, z: garageCenter.z, radius: 1.57 * scale })
+    box(chalet, garageX, 1.06, 0.02, 2.50, 1.49, 2.55, '#476e6a')
+    const garageCorners = [[-1.24, -1.32], [1.24, -1.32], [1.24, 1.4], [-1.24, 1.4]].map(([dx, z]) => {
+      const localX = garageX + dx
+      const worldCorner = chalet.localToWorld(new THREE.Vector3(localX, 0, z))
+      const ground = (surface(worldCorner.x, worldCorner.z) - chalet.position.y) / scale
+      return { x: localX, y: Math.min(0.53, ground - 0.12), z }
+    })
+    const plinth = new THREE.BufferGeometry()
+    const edges: number[] = []
+    garageCorners.forEach((start, index) => {
+      const end = garageCorners[(index + 1) % garageCorners.length]
+      edges.push(start.x, start.y, start.z, end.x, end.y, end.z, end.x, 0.6, end.z,
+        start.x, start.y, start.z, end.x, 0.6, end.z, start.x, 0.6, start.z)
+    })
+    plinth.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3))
+    plinth.computeVertexNormals()
+    chalet.add(new THREE.Mesh(plinth, material('#738395')))
+    box(chalet, garageX, 0.57, 0.04, 2.50, 0.11, 2.74, '#8a98a6')
+    // The lean-to ends outside the house's eave. Flashing closes the join below it.
+    const roofCenter = -2.94
+    box(chalet, roofCenter, 1.787, 0.02, 2.34, 0.10, 2.78, '#385767').rotation.z = 0.045
+    box(chalet, roofCenter, 1.854, 0.02, 2.33, 0.04, 2.78, '#ecf1f8').rotation.z = 0.045
+    box(chalet, -1.65, 1.801, 0.02, 0.30, 0.054, 2.58, '#45545a')
+    box(chalet, garageX, 1.17, 1.316, 1.91, 1.06, 0.055, '#263842')
+    box(chalet, garageX, 1.17, 1.35, 1.79, 0.96, 0.035, '#9b7856')
+    for (let slat = 0; slat < 7; slat++) box(chalet, garageX, 0.75 + slat * 0.137, 1.373, 1.76, 0.025, 0.025, '#d4b28a')
+    for (const side of [-1, 1]) {
+      box(chalet, garageX + side * 0.99, 1.17, 1.33, 0.055, 1.12, 0.08, '#35434a')
+      box(chalet, garageX + side * 0.99, 1.17, 1.385, 0.026, 0.78, 0.025, '#f4c985')
+    }
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.34), paintedPanel(520, 124, ctx => {
+      ctx.fillStyle = '#283b3c'
+      ctx.fillRect(0, 0, 520, 124)
+      ctx.strokeStyle = '#d7b98e'
+      ctx.lineWidth = 5
+      ctx.beginPath()
+      ctx.moveTo(23, 19); ctx.lineTo(48, 47); ctx.moveTo(47, 18); ctx.lineTo(22, 49)
+      ctx.moveTo(38, 42); ctx.lineTo(50, 56); ctx.moveTo(47, 52); ctx.lineTo(53, 46)
+      ctx.stroke()
+      ctx.fillStyle = '#e9d7b6'
+      ctx.font = '700 31px system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText("EDWIN'S WORKSHOP", 284, 42)
+      ctx.fillStyle = '#d7b98e'
+      ctx.font = '600 16px system-ui, sans-serif'
+      ctx.fillText('SOFTWARE · AI · DIGITAL PRODUCTS', 284, 89)
+    }))
+    sign.position.set(garageX, 1.43, 1.397)
+    chalet.add(sign)
+    box(chalet, garageX - 1.267, 1.38, -0.52, 0.038, 0.58, 0.94, '#34464b')
+    box(chalet, garageX - 1.294, 1.38, -0.52, 0.024, 0.44, 0.78, '#ffc986')
+    const workshopGlow = new THREE.PointLight('#ffd18c', 4.4, 6, 2)
+    workshopGlow.position.set(garageX, 1.76, 1.5)
+    chalet.add(workshopGlow)
+    workshopEntrance = chalet.localToWorld(new THREE.Vector3(garageX, 1.25, 1.82))
   })
 
   const deckY = summitDeck.height
@@ -641,6 +710,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     const z = (random() - 0.5) * 87
     if (distanceToRoad(x, z) < 2.55 || islandDistance(x, z) > 0.95 || (x > 10 && z < 2.6 && z > -5.8)) continue
     if (village.some(house => Math.hypot(x - house.x, z - house.z) < 2.75)) continue
+    if (Math.hypot(x - garageCenter.x, z - garageCenter.z) < 2.5) continue
     if (closure && avalanchePosts.some(post => Math.hypot(x - post.x, z - post.z) < 1.05)) continue
     if (Math.hypot(x - lakeCenter.x, (z - lakeCenter.z) * 0.87) < 5.2) continue
     if (z > liftTop.z - 2 && Math.abs(x + 7.3) < 3.12) continue
@@ -736,5 +806,5 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     world.add(group)
   }
 
-  return { world, terrain, cabins, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, surface, studioEntrance, entrancePin, riderPaths, walkObstacles }
+  return { world, terrain, cabins, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, surface, studioEntrance, workshopEntrance, entrancePin, riderPaths, walkObstacles }
 }

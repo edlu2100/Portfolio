@@ -1,12 +1,13 @@
 export type Slope = 'childhood' | 'slalom'
-export type Landmark = 'slalom' | 'future' | 'lift' | 'studio' | 'mine'
-export const landmarks: Landmark[] = ['lift', 'slalom', 'future', 'studio', 'mine']
+export type Landmark = 'slalom' | 'future' | 'lift' | 'studio' | 'workshop' | 'mine'
+export const landmarks: Landmark[] = ['lift', 'slalom', 'future', 'studio', 'workshop', 'mine']
 
 export const liftBottom = { x: -7.5, z: 20.7 }
 export const boarding = { x: liftBottom.x - 1.15, z: liftBottom.z + 0.22, height: 3.2 }
 export const boardingQueue = { x: boarding.x - 1.1, z: liftBottom.z - 0.08 }
 export const liftTop = { x: -7.6, z: -13.1 }
 export const studioPoint = { x: 14.5, z: 21.2 }
+export const studioFacing = 0.23
 export const minePoint = { x: 12.1, z: -19.8 }
 export const futurePoint = { x: 17.45, z: 0.26 }
 export const bikeStart = 0.17
@@ -92,7 +93,8 @@ const outsideNorthEast = roadPoint(-0.113, 4.8)
 const outsideWest = roadPoint(0.453, 4.1)
 const outsideSouth = roadPoint(0.155, 4.55)
 export const villagePlots = [
-  [8.4, 25.8, 1.16, -0.18], [studioPoint.x, studioPoint.z, 1.16, 0.23], [21.1, 28, 0.93, 0.35], [22.1, 18.4, 1.1, 0.38],
+  [8.4, 25.8, 1.16, -0.18], [studioPoint.x, studioPoint.z, 1.16, studioFacing], [21.1, 28, 0.93, 0.35],
+  [22.1, 18.4, 1.1, 0.48],
   [-9.7, -27.6, 1.24, 2.72], [-15.5, -24.7, 0.98, 3.04], [-19.9, -20.6, 1.1, 3.48],
   [-4.3, -26.9, 0.96, 3.23], [1.5, -29, 0.87, 3.38], [6.8, -24.1, 1.09, 3.05],
   [outsideNorthEast.x, outsideNorthEast.z, 0.91, -0.65], [outsideEast.x, outsideEast.z, 0.86, -1.35], [-24.8, 14, 0.84, -0.94],
