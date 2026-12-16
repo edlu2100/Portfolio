@@ -7,7 +7,7 @@ import { createSkis, traceRun } from './ski'
 import { createMountain } from './model'
 import { islandDistance } from './terrain'
 import { bikeLane, createTraffic } from './traffic'
-import { avalanchePosts, bikeStart, boarding, finishCabin, fullTurn, futurePoint, roadHeight, roadPoint, seededRandom, slopePoint, villagePlots, roadWidth, distanceToRoad, type Landmark } from './routes'
+import { avalanchePosts, bikeStart, boarding, finishCabin, fullTurn, futurePoint, roadHeight, roadPoint, seededRandom, slopePoint, roadWidth, distanceToRoad, type Landmark } from './routes'
 
 export type Mode = 'map' | 'explore' | 'lift' | 'approach' | 'studio' | 'slalom' | 'return'
 export type Controls = {
@@ -26,6 +26,7 @@ export type Controls = {
   studioDesk: boolean
   studioWide: boolean
   studioCollage: boolean
+  studioGoals: boolean
   mouseLocked: boolean
   gate: number | null
 }
@@ -145,7 +146,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   scene.add(hemi, sun, rim)
 
   const assets = new AbortController()
-  const { world, cabins, surface, cable, wheels, fixtures, lamps, gates, cyclist, pedalBicycle, updateWildlife, terrain, studioEntrance, entrancePin, riderPaths } = createMountain(closure, gateCount, assets.signal, terrainAsset)
+  const { world, cabins, surface, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, terrain, studioEntrance, entrancePin, riderPaths, walkObstacles } = createMountain(closure, gateCount, assets.signal, terrainAsset)
   const flurries = createFlurries()
   const horizon = createHorizon()
   const { clouds, material: cloudMaterial } = createClouds()
@@ -157,7 +158,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   }
   const { cabin, glowLight, setDoors } = createCabinInterior()
   cabin.scale.setScalar(cabinScale)
-  const { room, ambient: roomAmbient, key: roomKey, windowLight, screenGlow, outside, enclosure, entryWall, skyPaint, roomPins, collage, speakerDrivers, lampLight, monitorCorners, monitorDisplay, refreshDesktopScreen, loadRoomPhotos } = createStudio(assets.signal)
+  const { room, ambient: roomAmbient, key: roomKey, windowLight, screenGlow, outside, enclosure, entryWall, rearWall, skyPaint, roomPins, collage, speakerDrivers, lampLight, readingLight, monitorCorners, monitorDisplay, refreshDesktopScreen, loadRoomPhotos } = createStudio(assets.signal)
   const roomPinNames = Object.keys(roomPins) as RoomPin[]
   const traffic = createTraffic(assets.signal)
   world.add(traffic.group)
@@ -225,6 +226,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   let targetRoomTilt = roomTilt
   let deskBlend = 0
   let collageBlend = 0
+  let goalsBlend = 0
   const explorer = new THREE.Vector3(14, 4.7, 27.1)
   const explorerAim = new THREE.Vector3()
   const walker = new THREE.Vector3(1.38, 1.68, 2.80)
@@ -249,10 +251,18 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
   const markerHost = gateMarker.parentElement
   const occlusions = new Map<Landmark, boolean>()
 
+  const mapAspectScale = () => Math.max(1, 1.17 / camera.aspect)
+  const closestMapZoom = () => touchDisplay.matches || width <= 700
+    ? Math.max(0.19, 0.30 / mapAspectScale())
+    : 0.32
+
   function resize() {
     width = Math.max(host.clientWidth, 1)
     height = Math.max(host.clientHeight, 1)
     camera.aspect = width / height
+    const minMapZoom = closestMapZoom()
+    mapZoom = Math.max(mapZoom, minMapZoom)
+    targetMapZoom = Math.max(targetMapZoom, minMapZoom)
     projectedCollage = null
     const { mode } = controls()
     const skiing = mode === 'slalom' || mode === 'approach' || mode === 'return'
@@ -283,6 +293,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     roomKey.intensity = night ? 8 : 13
     windowLight.intensity = night ? 2 : 23
     lampLight.intensity = night ? 21 : 3
+    readingLight.intensity = night ? 14 : 4
     screenGlow.intensity = night ? 0.58 : 0.26
     for (const lamp of lamps) lamp.visible = night
     const colors = night ? ['#6b80a8', '#536d99', '#3e5b82'] : ['#b2c9d6', '#99b5c8', '#7c9fb7']
@@ -298,7 +309,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     tilt = THREE.MathUtils.lerp(tilt, targetTilt, spring)
     mapZoom = THREE.MathUtils.lerp(mapZoom, targetMapZoom, spring)
     const back = 1 - Math.cos(angle)
-    const radius = (119.5 + back * 3 + Math.abs(tilt - initialTilt) * 15) * Math.max(1, 1.17 / camera.aspect) * mapZoom
+    const radius = (119.5 + back * 3 + Math.abs(tilt - initialTilt) * 15) * mapAspectScale() * mapZoom
     const ring = radius * Math.cos(tilt)
     const center = 3.25 - back * 0.83
     camera.fov = 37
@@ -438,14 +449,16 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     roomTilt = THREE.MathUtils.lerp(roomTilt, targetRoomTilt, spring)
     roomZoom = THREE.MathUtils.lerp(roomZoom, targetRoomZoom, spring)
     deskBlend = THREE.MathUtils.lerp(deskBlend, desk ? 1 : 0, spring)
+    goalsBlend = THREE.MathUtils.damp(goalsBlend, state.studioGoals ? 1 : 0, 5.4, dt)
     outside.visible = !plan
     enclosure.visible = !plan
     if (!plan) {
       entryWall.visible = true
+      rearWall.visible = true
       updateLook(dt, state)
       const yaw = -0.34 - lookX
       const pitch = -0.07 + lookY
-      if (!desk && !state.paused) {
+      if (!desk && !state.studioGoals && !state.paused) {
         const length = Math.max(1, Math.hypot(state.roomForward, state.roomStrafe))
         const forward = state.roomForward * dt * 2.75 / length
         const sideways = state.roomStrafe * dt * 3.25 / length
@@ -470,6 +483,15 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       camera.position.copy(walker).lerp(point.set(monitorPanel.x, 1.31, face + deskDistance), deskBlend)
       turn.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(5).add(walker)
       camera.lookAt(turn.lerp(point.set(monitorPanel.x, 1.31, face), deskBlend))
+      if (goalsBlend > 0.001) {
+        const goalsPosition = new THREE.Vector3(-2, 2.32, -1.82)
+        const goalsTarget = new THREE.Vector3(-2, 2.32, -3.37)
+        const halfHeight = THREE.MathUtils.clamp(0.62 / camera.aspect, 0.56, 0.82)
+        const goalsFov = THREE.MathUtils.radToDeg(2 * Math.atan(halfHeight / 1.55))
+        camera.position.lerp(goalsPosition, goalsBlend)
+        camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(goalsPosition, goalsTarget, camera.up)), goalsBlend)
+        camera.fov = THREE.MathUtils.lerp(camera.fov, goalsFov, goalsBlend)
+      }
       return
     }
     const scale = 12.65 * Math.max(1, 1.08 / camera.aspect) * roomZoom
@@ -477,6 +499,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     camera.fov = 46
     camera.position.set(Math.sin(roomAngle) * ring, scale * Math.sin(roomTilt) + 0.83, Math.cos(roomAngle) * ring)
     entryWall.visible = camera.position.x < 3.27
+    rearWall.visible = camera.position.z < 3.48
     camera.lookAt(0, 0.71, -0.21)
   }
 
@@ -492,6 +515,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
     camera.quaternion.slerp(collageRotation, collageBlend)
     camera.fov = THREE.MathUtils.lerp(camera.fov, fov, collageBlend)
     entryWall.visible = camera.position.x < 3.27
+    rearWall.visible = camera.position.z < 3.48
   }
 
   function showExplore(dt: number, state: Controls) {
@@ -505,9 +529,10 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       const dz = (-cos * state.roomForward + sin * state.roomStrafe) * speed
       function open(x: number, z: number) {
         if (islandDistance(x, z) > 0.97) return false
-        if (villagePlots.some(house => Math.hypot(x - house.x, z - house.z) < house.scale * 1.53)) return false
-        if (Math.hypot(x - finishCabin.x, z - finishCabin.z) < 1.65) return false
-        if (closure && avalanchePosts.some(post => Math.hypot(x - post.x, z - post.z) < 0.56)) return false
+        if (walkObstacles.some(obstacle => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius)) return false
+        if (wildlife.children.some(animal => Math.hypot(x - animal.position.x, z - animal.position.z) < 0.92)) return false
+        if (traffic.group.children.some(vehicle => Math.hypot(x - vehicle.position.x, z - vehicle.position.z) < 1.48)) return false
+        if (Math.hypot(x - cyclist.position.x, z - cyclist.position.z) < 0.66) return false
         return true
       }
       if (open(explorer.x + dx, explorer.z)) explorer.x += dx
@@ -783,7 +808,12 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       refreshDesktopScreen(Date.now(), state.language)
       if (state.studioCollage) updateCollageTargets()
       else if (state.studioDesk && !state.studioWide) updateMonitor()
-      else updateDeskPins()
+      else if (state.studioGoals) {
+        for (const name of roomPinNames) {
+          const pin = deskPins[name]
+          if (pin) pin.style.visibility = 'hidden'
+        }
+      } else updateDeskPins()
     }
     if (closestAim !== lastAim) {
       lastAim = closestAim
@@ -810,7 +840,7 @@ export function mountMountain({ host, pins, deskPins, collageTargets, finishPin,
       const factor = Math.exp(direction * 0.17)
       if (controls().mode === 'studio') targetRoomZoom = THREE.MathUtils.clamp(targetRoomZoom * factor, 0.45, 1.42)
       else {
-        targetMapZoom = THREE.MathUtils.clamp(targetMapZoom * factor, 0.44, 1.42)
+        targetMapZoom = THREE.MathUtils.clamp(targetMapZoom * factor, closestMapZoom(), 1.42)
       }
     },
     rotate(horizontal: number, vertical: number) {

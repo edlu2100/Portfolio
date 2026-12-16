@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { collagePhotos, readHomeContent } from './homeContent'
 import type { Language } from '../context/LanguageContext'
 import { desktopScale, formatDeskClock } from './deskDisplay'
+import { loadWorldLand, paintWorldMap, worldMapSize } from './worldMap'
 
 const deskX = 0.18
 export const monitorPanel = { x: deskX, y: 1.438, z: -3.18, width: 1.279, height: 0.7194375, depth: 0.013 }
@@ -213,7 +214,8 @@ export function createStudio(signal: AbortSignal) {
   const outside = new THREE.Group()
   const enclosure = new THREE.Group()
   const entryWall = new THREE.Group()
-  room.add(outside, enclosure, entryWall)
+  const rearWall = new THREE.Group()
+  room.add(outside, enclosure, entryWall, rearWall)
   const skyPaint = new THREE.MeshBasicMaterial({ color: '#b5cfe0' })
   box(outside, -28, 8, 0, 0.1, 21, 39, skyPaint)
   box(outside, -13.1, -0.29, -1.5, 20.0, 0.34, 24.0, '#d4e4eb')
@@ -240,7 +242,7 @@ export function createStudio(signal: AbortSignal) {
   box(room, -3.338, 1.73, windowZ, 0.012, 1.51, 2.89, glass)
   box(entryWall, 3.37, 1.55, 0, 0.16, 3.10, 7.3, pale)
   box(entryWall, 3.24, 0.109, 0, 0.145, 0.19, 7.2, beam)
-  box(enclosure, 0, 1.55, 3.64, 6.77, 3.10, 0.16, pale)
+  box(rearWall, 0, 1.55, 3.64, 6.77, 3.10, 0.16, pale)
   box(enclosure, 0, 3.15, 0, 6.81, 0.15, 7.38, '#b78c70')
   box(enclosure, 0, 2.98, 0, 6.68, 0.18, 0.22, beam)
   box(enclosure, 0, 2.98, -2.40, 6.68, 0.18, 0.22, beam)
@@ -374,36 +376,20 @@ export function createStudio(signal: AbortSignal) {
   lampLight.position.set(lampX - 0.37, 1.393, -2.65)
   room.add(lampLight)
 
-  function framed(x: number, y: number, width: number, height: number, picture: THREE.Material) {
-    rounded(x, y, -3.409, width + 0.12, height + 0.12, 0.05, 0.014, '#4b4037')
-    box(room, x, y, -3.379, width + 0.066, height + 0.066, 0.012, '#d6c6ab')
-    box(room, x, y, -3.370, width, height, 0.008, picture)
+  function framed(x: number, y: number, width: number, height: number, picture: THREE.Material,
+    { parent = room, z = -3.409, yaw = 0 }: { parent?: THREE.Group; z?: number; yaw?: number } = {}) {
+    const frame = new THREE.Group()
+    frame.position.set(x, y, z)
+    frame.rotation.y = yaw
+    parent.add(frame)
+    rounded(0, 0, 0, width + 0.12, height + 0.12, 0.05, 0.014, '#4b4037', frame)
+    box(frame, 0, 0, 0.03, width + 0.066, height + 0.066, 0.012, '#d6c6ab')
+    box(frame, 0, 0, 0.039, width, height, 0.008, picture)
   }
 
-  const places = paintedPanel(780, 488, ctx => {
-    ctx.fillStyle = '#e9e1d0'; ctx.fillRect(0, 0, 780, 488)
-    ctx.strokeStyle = '#92826a'; ctx.lineWidth = 2; ctx.strokeRect(21, 21, 738, 446)
-    ctx.fillStyle = '#243e41'; ctx.textAlign = 'center'; ctx.font = '31px Georgia'
-    ctx.fillText('64° N  ·  32° S', 390, 68)
-    ctx.strokeStyle = '#647b75'; ctx.lineWidth = 1.4
-    for (let i = 1; i < 8; i++) {
-      ctx.beginPath(); ctx.moveTo(34, 68 + i * 47); ctx.lineTo(746, 68 + i * 47); ctx.stroke()
-    }
-    const route = [
-      ['Gällivare', 299, 119], ['Kalix', 351, 150], ['Åre', 237, 199],
-      ['Stockholm', 351, 249], ['Linköping', 283, 298], ['Perth', 592, 397],
-    ] as const
-    ctx.strokeStyle = '#a16145'; ctx.lineWidth = 3; ctx.setLineDash([6, 8])
-    ctx.beginPath(); ctx.moveTo(route[0][1], route[0][2])
-    for (const [, x, y] of route.slice(1, -1)) ctx.lineTo(x, y)
-    ctx.quadraticCurveTo(495, 233, 592, 397); ctx.stroke()
-    ctx.setLineDash([])
-    ctx.fillStyle = '#243e41'; ctx.font = '23px Georgia'; ctx.textAlign = 'left'
-    for (const [label, x, y] of route) {
-      ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.fillText(label, x + 11, y - 7)
-    }
-  })
-  framed(-0.02, 2.38, 1.45, 0.87, places)
+  const mapSurface = paintedPanel(worldMapSize.width, worldMapSize.height, paintWorldMap)
+  framed(0, 1.94, 3.18, 3.18 * worldMapSize.height / worldMapSize.width, mapSurface,
+    { parent: rearWall, z: 3.535, yaw: Math.PI })
 
   const photos: { url: string; material: THREE.MeshStandardMaterial }[] = []
   function photo(url: string) {
@@ -452,11 +438,21 @@ export function createStudio(signal: AbortSignal) {
       texture.needsUpdate = true
     }
   }
-  const goalsPin = new THREE.Vector3(-2.0, 2.32, -3.35)
+  const goalsPin = new THREE.Vector3(-2.0, 1.98, -3.35)
   framed(goalsPin.x, goalsPin.y, 0.80, 1.02, goalsSurface)
   function loadRoomPhotos() {
     if (loaded) return
     loaded = true
+    const mapTexture = mapSurface.map
+    const mapCanvas = mapTexture?.image as HTMLCanvasElement | undefined
+    const mapContext = mapCanvas?.getContext('2d')
+    if (mapTexture && mapContext) {
+      void loadWorldLand(signal).then(land => {
+        if (signal.aborted) return
+        paintWorldMap(mapContext, land)
+        mapTexture.needsUpdate = true
+      }).catch(() => { /* Keep the place markers visible if the map asset is unavailable. */ })
+    }
     void readHomeContent().then(content => {
       if (signal.aborted) return
       goals = content.goals
@@ -464,8 +460,6 @@ export function createStudio(signal: AbortSignal) {
     })
     for (const { url, material } of photos) applyPhoto(material, url)
   }
-  framed(1.87, 2.34, 1.17, 0.81, photo('/berget-perth.webp'))
-
   const gallery = new THREE.Group()
   gallery.position.set(3.272, 1.98, 2.49)
   gallery.rotation.y = -Math.PI * 0.5
@@ -477,7 +471,7 @@ export function createStudio(signal: AbortSignal) {
   room.add(collageLight)
   const placements = [
     [-0.56, 0.268, 0.47, 0.316, 0.070], [0, 0.289, 0.326, 0.390, -0.032], [0.55, 0.235, 0.483, 0.319, -0.075],
-    [-0.542, -0.274, 0.43, 0.338, -0.077], [-0.012, -0.261, 0.423, 0.314, 0.061], [0.531, -0.254, 0.453, 0.287, 0.032],
+    [-0.27, -0.261, 0.45, 0.326, -0.061], [0.27, -0.254, 0.45, 0.326, 0.061],
   ]
   const collageCorners = placements.map(([x, y, width, height, angle], index) => {
     const print = new THREE.Group()
@@ -550,29 +544,46 @@ export function createStudio(signal: AbortSignal) {
   couch.position.set(-2.27, 0, 1.48)
   couch.rotation.y = Math.PI / 2
   room.add(couch)
-  const couchFabric = '#53665e'
-  const cushions = '#75877b'
-  rounded(0, 0.125, 0, 2.30, 0.083, 0.88, 0.035, '#7b5742', couch)
-  rounded(0, 0.265, 0, 2.37, 0.27, 0.98, 0.09, couchFabric, couch)
-  rounded(0, 0.67, -0.385, 2.29, 0.65, 0.24, 0.103, couchFabric, couch).rotation.x = -0.10
+  const couchFabric = '#60756a'
+  const seatTop = 0.53
+  const seatThickness = 0.16
+  rounded(0, 0.135, 0, 2.26, 0.061, 0.87, 0.026, '#7b5742', couch)
+  rounded(0, 0.269, 0, 2.36, 0.215, 0.96, 0.065, couchFabric, couch)
+  rounded(0, 0.674, -0.39, 2.28, 0.64, 0.24, 0.095, couchFabric, couch).rotation.x = -0.10
   for (const side of [-1, 1]) {
-    const x = side * 0.485
-    rounded(x, 0.455, 0.067, 0.955, 0.175, 0.74, 0.072, cushions, couch)
-    rounded(x, 0.433, 0.080, 0.957, 0.017, 0.72, 0.008, '#899687', couch)
-    rounded(x, 0.715, -0.265, 0.975, 0.55, 0.204, 0.093, '#697e72', couch).rotation.x = -0.138
-    rounded(side * 1.079, 0.46, 0.00, 0.274, 0.38, 0.965, 0.113, couchFabric, couch)
-    for (const z of [-0.32, 0.33]) rounded(side * 0.89, 0.068, z, 0.084, 0.132, 0.085, 0.012, '#53463a', couch)
+    const x = side * 0.467
+    rounded(x, seatTop - seatThickness / 2, 0.071, 0.918, seatThickness, 0.762, 0.055, '#84958a', couch)
+    rounded(x, 0.731, -0.246, 0.918, 0.54, 0.215, 0.10, '#798d81', couch).rotation.x = -0.13
+    rounded(side * 1.055, 0.466, 0.007, 0.252, 0.348, 0.935, 0.092, couchFabric, couch)
+    for (const z of [-0.32, 0.33]) rounded(side * 0.88, 0.063, z, 0.086, 0.126, 0.09, 0.012, '#53463a', couch)
   }
-  rounded(-0.68, 0.697, -0.11, 0.42, 0.42, 0.137, 0.054, '#bb886c', couch).rotation.z = 0.22
-  rounded(0.69, 0.674, -0.14, 0.385, 0.383, 0.15, 0.053, '#c6ab84', couch).rotation.z = -0.17
-  rounded(0.77, 0.537, 0.24, 0.39, 0.031, 0.49, 0.01, '#876667', couch)
-  for (let i = 0; i < 7; i++) box(couch, 0.61 + i * 0.049, 0.554, 0.235, 0.014, 0.003, 0.46, '#ad8482')
+  const pillowGeometry = new THREE.SphereGeometry(1, 32, 20)
+  const pillowVertices = pillowGeometry.attributes.position
+  const soften = (value: number) => Math.sign(value) * Math.pow(Math.abs(value), 0.55)
+  for (let i = 0; i < pillowVertices.count; i++) {
+    pillowVertices.setXYZ(i, soften(pillowVertices.getX(i)), soften(pillowVertices.getY(i)), pillowVertices.getZ(i))
+  }
+  pillowGeometry.computeVertexNormals()
+  function throwPillow(x: number, width: number, height: number, color: string, tilt: number) {
+    const pillow = new THREE.Mesh(pillowGeometry, paint(color))
+    pillow.scale.set(width / 2, height / 2, 0.087)
+    pillow.rotation.set(-0.14, 0, tilt)
+    // Measure the rotated cushion in sofa coordinates before attaching it.
+    const bounds = new THREE.Box3().setFromObject(pillow, true)
+    pillow.position.set(x, seatTop - bounds.min.y, -0.125 - bounds.min.z)
+    couch.add(pillow)
+  }
+  throwPillow(-0.63, 0.39, 0.41, '#c39475', 0.19)
+  throwPillow(0.61, 0.40, 0.36, '#d6bb90', -0.12)
 
   rounded(-2.68, 0.08, 2.92, 0.36, 0.061, 0.35, 0.019, '#5e5147')
   bar(room, [-2.68, 0.102, 2.92], [-2.68, 1.63, 2.92], 0.017, '#574b42')
   const readingShade = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.23, 0.26, 15), paint('#b6a182'))
   readingShade.position.set(-2.68, 1.65, 2.92)
   room.add(readingShade)
+  const readingLight = new THREE.PointLight('#ffd39a', 24, 4.8, 2)
+  readingLight.position.set(-2.65, 1.53, 2.72)
+  room.add(readingLight)
   const tableX = -0.81, tableZ = 1.54
   const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.94, 0.062, 46), paint('#9d7555'))
   top.scale.set(0.47, 1, 0.62)
@@ -671,5 +682,5 @@ export function createStudio(signal: AbortSignal) {
   }
   const roomPins = { cv: paperPin, monitor: monitorPin, door: doorPin, goals: goalsPin, collage: collagePin }
   const collage = { center: collagePin, corners: collageCorners, light: collageLight }
-  return { room, ambient, key, windowLight, screenGlow, outside, enclosure, entryWall, skyPaint, roomPins, collage, speakerDrivers, lampLight, monitorCorners, monitorDisplay, refreshDesktopScreen: refreshDesk, loadRoomPhotos }
+  return { room, ambient, key, windowLight, screenGlow, outside, enclosure, entryWall, rearWall, skyPaint, roomPins, collage, speakerDrivers, lampLight, readingLight, monitorCorners, monitorDisplay, refreshDesktopScreen: refreshDesk, loadRoomPhotos }
 }

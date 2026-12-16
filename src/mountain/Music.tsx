@@ -5,6 +5,7 @@ import { FiChevronDown, FiMusic, FiPause, FiPlay } from 'react-icons/fi'
 import type { Language } from '../context/LanguageContext'
 
 const spotifyOrigin = 'https://open.spotify.com'
+const defaultPlaylistUrl = `${spotifyOrigin}/playlist/4fJBmQuZNsCpHXBCWzERrx`
 const storageKey = 'berget-spotify-playlist'
 type Controller = {
   addListener: (event: string, callback: (event: { data?: { isPaused?: boolean; isBuffering?: boolean } }) => void) => void
@@ -60,7 +61,7 @@ export function useMountainMusic() {
 
 export function MountainMusic({ language, children }: { language: Language; children: ReactNode }) {
   const sv = language === 'sv'
-  const published = playlistFrom(import.meta.env.VITE_DESK_SPOTIFY_PLAYLIST ?? '')
+  const published = playlistFrom(import.meta.env.VITE_DESK_SPOTIFY_PLAYLIST ?? defaultPlaylistUrl)
   const [custom, setCustom] = useState(storedPlaylist)
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
   const [open, setOpen] = useState(false)

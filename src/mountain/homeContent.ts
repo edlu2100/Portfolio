@@ -4,13 +4,12 @@ export type HomeFile = { title: string | Record<Language, string>; src: string }
 export type HomeContent = { photos: HomeFile[]; videos: HomeFile[]; articles: HomeFile[]; goals: Record<Language, string[]> }
 
 export const collagePhotos = [
-  { title: 'Åreskutan', sv: 'Arkivfoto av skidåkare på Åreskutan.', en: 'Archive photo of skiers on Åreskutan.' },
-  { title: 'Edwin Lundbäck', sv: 'Porträtt från portfolion.', en: 'Portrait from the portfolio.' },
-  { title: 'Dundret', sv: 'Vy över Dundret vid Gällivare.', en: 'View of Dundret near Gällivare.' },
-  { title: 'Kalix', sv: 'Arkivfoto av Kalix kyrka.', en: 'Archive photo of Kalix Church.' },
-  { title: 'Linköping', sv: 'Trähus i friluftsmuseet Gamla Linköping.', en: 'Wooden houses in the Gamla Linköping open-air museum.' },
-  { title: 'Perth', sv: 'Cottesloe Beach i västra Australien.', en: 'Cottesloe Beach in Western Australia.' },
-].map((photo, index) => ({ ...photo, src: `/hemmet/fotokollage/0${index + 1}.webp` }))
+  { title: 'Coral Bay', sv: 'Stranden vid Coral Bay i Western Australia.', en: 'The beach at Coral Bay, Western Australia.', src: '/hemmet/fotokollage/01.webp' },
+  { title: 'Monkey Mia', sv: 'Delfin vid Monkey Mia.', en: 'A dolphin at Monkey Mia.', src: '/hemmet/fotokollage/foto-1.webp' },
+  { title: 'Noosa Coastal Walk', sv: 'Längs Noosa Coastal Walk.', en: 'Along the Noosa Coastal Walk.', src: '/hemmet/fotokollage/foto-2.webp' },
+  { title: 'Sydney Opera House', sv: 'Operahuset i Sydney.', en: 'The Sydney Opera House.', src: '/hemmet/fotokollage/foto-3.webp' },
+  { title: 'Swedish Championships, Åre', sv: 'Jag tävlar i storslalom under SM i Åre.', en: 'Racing giant slalom at the Swedish Championships in Åre.', src: '/hemmet/fotokollage/foto-5.webp' },
+]
 
 const empty: HomeContent = { photos: [], videos: [], articles: [], goals: { en: [], sv: [] } }
 let request: Promise<HomeContent> | undefined

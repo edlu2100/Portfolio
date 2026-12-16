@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { FaGithub, FaLinkedin } from 'react-icons/fa'
+import { FaGithub, FaGoogle, FaLinkedin } from 'react-icons/fa'
 import { FiArrowLeft, FiArrowRight, FiArrowUpRight, FiExternalLink, FiFileText, FiFolder, FiGlobe, FiHome, FiRotateCw, FiSearch } from 'react-icons/fi'
 import type { Language } from '../context/LanguageContext'
 import { translations } from '../i18n/translations'
@@ -7,12 +7,18 @@ import { translations } from '../i18n/translations'
 export type DeskPage = {
   href: string
   title: string
-  kind: 'home' | 'github' | 'portfolio' | 'appstore' | 'project' | 'web' | 'external' | 'linkedin' | 'search'
+  kind: 'home' | 'github' | 'portfolio' | 'appstore' | 'project' | 'web' | 'external' | 'linkedin' | 'google' | 'search'
   description?: string
   image?: string
 }
 
 export const linkedInPage: DeskPage = { href: 'https://www.linkedin.com/in/edwinlundback', title: 'LinkedIn', kind: 'linkedin' }
+const googleHome: DeskPage = { href: 'https://www.google.com/', title: 'Google', kind: 'google' }
+const googleSearch = 'https://www.google.com/search'
+
+function googleResultsUrl(query: string) {
+  return `${googleSearch}?${new URLSearchParams({ q: query })}`
+}
 
 type GitHubRepository = {
   name: string
@@ -194,7 +200,7 @@ function SearchResults({ page, language, visit }: { page: DeskPage; language: La
         <button type="button" aria-pressed={source === 'wikipedia'} onClick={() => setSource('wikipedia')}>Wikipedia</button>
       </div>
       <a className="desk-web-link" href={page.href} target="_blank" rel="noreferrer">
-        {sv ? 'Bredare sökning på DuckDuckGo' : 'Broader search on DuckDuckGo'}<FiArrowUpRight />
+        {sv ? 'Visa resultat på Google' : 'View results on Google'}<FiArrowUpRight />
       </a>
     </header>
     {source === 'web'
@@ -210,13 +216,27 @@ function LinkedInPage({ page, language }: { page: DeskPage; language: Language }
   return <section className="desk-web-page desk-linkedin-profile">
     <div className="desk-profile-source"><FaLinkedin aria-hidden="true" />LinkedIn</div>
     <header>
-      <img src="/profile-400.webp" alt="" />
+      <img src="/favicon.svg" alt="" />
       <div><h3>{name}</h3><p>{role}</p></div>
     </header>
     <a className="desk-web-link" href={page.href} target="_blank" rel="noreferrer">
       {sv ? 'Öppna hela profilen på LinkedIn' : 'Open the full profile on LinkedIn'}<FiArrowUpRight />
     </a>
-    <small>{sv ? 'Hela profilsidan öppnas i en ny flik.' : 'The full profile opens in a new tab.'}</small>
+  </section>
+}
+
+function GooglePage({ language, query }: { language: Language; query: string }) {
+  const sv = language === 'sv'
+  return <section className="desk-web-page desk-google">
+    <h3><FaGoogle aria-hidden="true" />Google</h3>
+    <form action={googleSearch} method="get" target="_blank" rel="noopener noreferrer">
+      <label className="desk-browser-address">
+        <FiSearch aria-hidden="true" />
+        <input type="search" name="q" defaultValue={query} required
+          aria-label={sv ? 'Sök på Google' : 'Search Google'} placeholder={sv ? 'Sök på Google' : 'Search Google'} />
+      </label>
+      <button className="desk-web-link" type="submit">{sv ? 'Sök på Google' : 'Search Google'}<FiArrowUpRight aria-hidden="true" /></button>
+    </form>
   </section>
 }
 
@@ -247,7 +267,13 @@ export function DeskBrowser({ page, language, back, forward, visit }: {
       const siteAddress = text.startsWith('/') || explicitProtocol || http || /^[^\s/:]+\.[^\s/:]+(?:[:/?#]|$)/.test(text)
       if (!siteAddress) {
         setInvalid(false)
-        visit({ href: `https://duckduckgo.com/?${new URLSearchParams({ q: text })}`, title: text, kind: 'search' })
+        if (page.kind === 'google') {
+          const href = googleResultsUrl(text)
+          window.open(href, '_blank', 'noopener,noreferrer')
+          visit({ href, title: 'Google', kind: 'google' })
+        } else {
+          visit({ href: googleResultsUrl(text), title: text, kind: 'search' })
+        }
         return
       }
       const url = new URL(text.startsWith('/') || explicitProtocol || http ? text : `https://${text}`, location.origin)
@@ -258,16 +284,18 @@ export function DeskBrowser({ page, language, back, forward, visit }: {
       const host = url.hostname.replace(/^www\./, '')
       const linkedin = host === 'linkedin.com' || host.endsWith('.linkedin.com')
       const profile = linkedin && paths.join('/').toLowerCase() === 'in/edwinlundback'
+      const google = ['google.com', 'google.se'].includes(host) && (url.pathname === '/' || url.pathname === '/search')
       const project = translations[language].projects.items.find(item => item.live === url.href && host === 'i-portalen.se')
       const kind = local ? 'portfolio'
         : url.protocol === 'http:' ? 'external'
         : profile ? 'linkedin'
-        : linkedin || ['duckduckgo.com', 'google.com', 'search.brave.com', 'bing.com'].includes(host) ? 'external'
+        : google ? 'google'
+        : linkedin || ['duckduckgo.com', 'google.com', 'google.se', 'search.brave.com', 'bing.com'].includes(host) ? 'external'
         : host === 'github.com' && paths.length >= 1 && paths.length <= 2 && !url.search && !url.hash ? 'github'
         : host === 'apps.apple.com' && /\/id\d+/.test(url.pathname) ? 'appstore'
         : project ? 'project' : 'web'
       setInvalid(false)
-      visit({ href: url.href, title: local ? 'Portfolio' : linkedin ? 'LinkedIn' : project?.title ?? url.hostname, kind, description: project?.description, image: project?.images[0] })
+      visit({ href: url.href, title: local ? 'Portfolio' : linkedin ? 'LinkedIn' : google ? 'Google' : project?.title ?? url.hostname, kind, description: project?.description, image: project?.images[0] })
     } catch { setInvalid(true) }
   }
   return <div className="desk-browser">
@@ -294,7 +322,8 @@ export function DeskBrowser({ page, language, back, forward, visit }: {
         <div>
           <button type="button" onClick={() => visit({ kind: 'portfolio', href: new URL(sv ? '/?lang=sv' : '/', location.origin).href, title: 'Portfolio' })}>Portfolio</button>
           <button type="button" onClick={() => visit({ kind: 'github', href: 'https://github.com/edlu2100', title: 'GitHub' })}><FaGithub />GitHub</button>
-          <button type="button" onClick={() => visit(linkedInPage)}><FaLinkedin />LinkedIn</button>
+          <button type="button" onClick={() => visit(googleHome)}><FaGoogle />Google</button>
+          <a href={linkedInPage.href} target="_blank" rel="noreferrer" onClick={() => visit(linkedInPage)}><FaLinkedin />LinkedIn<FiArrowUpRight aria-hidden="true" /></a>
         </div>
       </section>}
       {page.kind === 'github' && <GitHubPage page={page} language={language} visit={visit} />}
@@ -302,6 +331,7 @@ export function DeskBrowser({ page, language, back, forward, visit }: {
       {page.kind === 'portfolio' && <PortfolioFrame page={page} />}
       {page.kind === 'search' && <SearchResults page={page} language={language} visit={visit} />}
       {page.kind === 'linkedin' && <LinkedInPage page={page} language={language} />}
+      {page.kind === 'google' && <GooglePage language={language} query={new URL(page.href).searchParams.get('q') ?? ''} />}
       {page.kind === 'web' && <section className="desk-web-frame">
         <div>
           <span>{sv ? 'Om sidan inte visas här' : 'If the page cannot be shown here'}</span>

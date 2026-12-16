@@ -12,7 +12,7 @@ import type { EduItem } from '../components/education/EducationCard'
 import { copy, futureChapter } from './copy'
 import { useMountainMusic } from './Music'
 import { MacDesk, PdfIcon, ResumeViewer } from './Desk'
-import { HomeCollage, HomeGoals } from './HomeWall'
+import { HomeCollage } from './HomeWall'
 import { LoadingPercent, LoadingSkier, LoadingTips } from './LoadingIllustrations'
 import { landmarks, seededRandom, slalomGates, type Landmark } from './routes'
 import type { Controls, Mode, RoomPin } from './scene'
@@ -32,7 +32,7 @@ const courseExperience = {
   en: [...translations.en.experience.items].sort(newestFirst),
 }
 
-type DialogContent = { kind: 'gate'; item: ExpItem } | { kind: 'education'; item: EduItem } | { kind: 'future' | 'mine' | 'fallback' | 'cv' | 'goals' | 'credits' }
+type DialogContent = { kind: 'gate'; item: ExpItem } | { kind: 'education'; item: EduItem } | { kind: 'future' | 'mine' | 'fallback' | 'cv' | 'credits' }
 
 function LandmarkIcon({ name }: { name: Landmark }) {
   if (name === 'future') return <FiLock aria-hidden="true" />
@@ -56,7 +56,7 @@ function lookWithMouse(state: Controls, x: number, y: number, limit: number, sen
 
 export default function MountainPage() {
   const { language, setLanguage } = useLanguage()
-  const compactDesk = useMobile(701)
+  const compactLayout = useMobile(701)
   const text = copy[language]
   const experience = translations[language].experience
   const education = translations[language].education
@@ -91,8 +91,9 @@ export default function MountainPage() {
   const [studioWalkMode, setStudioWalkMode] = useState(false)
   const [studioDesk, setStudioDesk] = useState(false)
   const [studioWide, setStudioWide] = useState(false)
-  const deskExpanded = compactDesk || studioWide
+  const deskExpanded = compactLayout || studioWide
   const [studioCollage, setStudioCollage] = useState(false)
+  const [studioGoals, setStudioGoals] = useState(false)
   const [mouseLocked, setMouseLocked] = useState(false)
   const [mouseLockFailed, setMouseLockFailed] = useState(false)
   const [aimLabel, setAimLabel] = useState('')
@@ -110,7 +111,7 @@ export default function MountainPage() {
   const finishPin = useRef<HTMLButtonElement>(null)
   const deskScreen = useRef<HTMLDivElement>(null)
   const engine = useRef<ReturnType<typeof import('./scene')['mountMountain']> | null>(null)
-  const controls = useRef<Controls>({ mode, theme, language, target: 0, steer: 0, lookX: 0, lookY: 0, roomForward: 0, roomStrafe: 0, musicPlaying: false, studioPlan: false, studioDesk: false, studioWide: false, studioCollage: false, mouseLocked: false, paused: true, gate: null })
+  const controls = useRef<Controls>({ mode, theme, language, target: 0, steer: 0, lookX: 0, lookY: 0, roomForward: 0, roomStrafe: 0, musicPlaying: false, studioPlan: false, studioDesk: false, studioWide: false, studioCollage: false, studioGoals: false, mouseLocked: false, paused: true, gate: null })
   const aimTarget = useRef<HTMLButtonElement | null>(null)
   const mouseReleasedAt = useRef(-Infinity)
   const gesture = useRef<{ id: number; x: number; y: number; lastX: number; lastY: number; axis?: 'horizontal' | 'vertical' } | null>(null)
@@ -123,10 +124,11 @@ export default function MountainPage() {
   const changeStep = useRef<(direction: number) => void>(() => {})
   const isSkiing = mode === 'slalom'
   const exploring = mode === 'explore'
-  const studioFirstPersonView = mode === 'studio' && !studioPlan && !studioDesk && !studioCollage
+  const studioFirstPersonView = mode === 'studio' && !studioPlan && !studioDesk && !studioCollage && !studioGoals
   const walking = exploring || (studioFirstPersonView && studioWalkMode)
   const looksAround = mode === 'lift' || walking || studioFirstPersonView
-  const canOrbit = mode === 'map' || (mode === 'studio' && studioPlan && !studioDesk && !studioCollage)
+  const canOrbit = mode === 'map' || (mode === 'studio' && studioPlan && !studioDesk && !studioCollage && !studioGoals)
+  const zoomStep = mode === 'map' && compactLayout ? 1.5 : 1
   const mouseLockSupported = 'pointerLockElement' in document && typeof Element.prototype.requestPointerLock === 'function'
   const goalsLabel = language === 'sv' ? 'Mål' : 'Goals'
   const collageLabel = language === 'sv' ? 'Fotokollage' : 'Photo collage'
@@ -263,6 +265,7 @@ export default function MountainPage() {
     setSettled(-1)
     setAuto(false)
     setStudioWalkMode(false)
+    setStudioGoals(false)
     if (nextMode === 'studio') setStudioPlan(false)
     setStudioDesk(false)
     setStudioWide(false)
@@ -292,8 +295,8 @@ export default function MountainPage() {
   }
 
   useEffect(() => {
-    Object.assign(controls.current, { mode, theme, language, target, gate: activeGate, musicPlaying: playing, studioPlan, studioDesk, studioWide: deskExpanded, studioCollage, paused: paused || Boolean(dialog) || studioCollage })
-  }, [mode, theme, language, target, activeGate, playing, studioPlan, studioDesk, deskExpanded, studioCollage, paused, dialog])
+    Object.assign(controls.current, { mode, theme, language, target, gate: activeGate, musicPlaying: playing, studioPlan, studioDesk, studioWide: deskExpanded, studioCollage, studioGoals, paused: paused || Boolean(dialog) || studioCollage })
+  }, [mode, theme, language, target, activeGate, playing, studioPlan, studioDesk, deskExpanded, studioCollage, studioGoals, paused, dialog])
 
   useEffect(() => {
     const renderHost = host.current
@@ -474,6 +477,7 @@ export default function MountainPage() {
   }, [available, canOrbit, isSkiing, mode, studioDesk, studioWide, studioCollage, walking, exploring])
 
   function sitAtDesk() {
+    setStudioGoals(false)
     setStudioPlan(false)
     setStudioWalkMode(false)
     setStudioWide(false)
@@ -481,14 +485,24 @@ export default function MountainPage() {
   }
 
   function returnToRoom() {
+    setStudioGoals(false)
     setStudioWide(false)
     setStudioDesk(false)
     setStudioWalkMode(false)
   }
 
   function openCollage(event: MouseEvent<HTMLButtonElement>) {
+    setStudioGoals(false)
     collageTrigger.current = event.currentTarget
     setStudioCollage(true)
+  }
+
+  function focusGoals() {
+    setStudioWalkMode(false)
+    setStudioPlan(false)
+    setStudioDesk(false)
+    setStudioCollage(false)
+    setStudioGoals(true)
   }
 
   useEffect(() => {
@@ -645,6 +659,7 @@ export default function MountainPage() {
         <div className="world-toolbar-start">
           {mode === 'map' ? <a className="world-button world-back world-classic-link" aria-label={classicLabel} title={classicLabel} href={classicHref}><FiArrowLeft /><span>{classicLabel}</span></a>
             : studioCollage ? <button ref={collageBack} type="button" className="world-button world-back" aria-label={backToRoomLabel} onClick={() => setStudioCollage(false)}><FiArrowLeft /><span>{backToRoomLabel}</span></button>
+              : studioGoals ? <button type="button" className="world-button world-back" aria-label={backToRoomLabel} onClick={() => setStudioGoals(false)}><FiArrowLeft /><span>{backToRoomLabel}</span></button>
               : studioDesk ? <button type="button" className="world-button world-back" aria-label={backToRoomLabel} onClick={returnToRoom}><FiArrowLeft /><span>{backToRoomLabel}</span></button>
                 : <button type="button" className="world-button world-back" aria-label={exitLabel} onClick={() => moveTo(exploring ? 'map' : entryFrom.current)}><FiArrowLeft /><span>{exitLabel}</span></button>}
           {mode !== 'map' && <a className="world-button world-back world-classic-link" aria-label={classicLabel} title={classicLabel} href={classicHref}><FiBookOpen /><span>{classicLabel}</span></a>}
@@ -655,8 +670,8 @@ export default function MountainPage() {
             lang={language === 'sv' ? 'en' : 'sv'}>{language === 'sv' ? 'EN' : 'SV'}</button>
           {canOrbit && available === 'yes' && (
             <div className="world-zoom" role="group" aria-label={`${text.zoomIn} / ${text.zoomOut}`}>
-              <IconButton label={text.zoomOut} onClick={() => engine.current?.zoom(1)}><FiZoomOut /></IconButton>
-              <IconButton label={text.zoomIn} onClick={() => engine.current?.zoom(-1)}><FiZoomIn /></IconButton>
+              <IconButton label={text.zoomOut} onClick={() => engine.current?.zoom(zoomStep)}><FiZoomOut /></IconButton>
+              <IconButton label={text.zoomIn} onClick={() => engine.current?.zoom(-zoomStep)}><FiZoomIn /></IconButton>
             </div>
           )}
           {walking && mouseLockSupported && !mouseLocked && <IconButton className="world-lock-mouse"
@@ -723,13 +738,13 @@ export default function MountainPage() {
             onPointerCancel={() => { controls.current[item.key] = 0 }}
             onLostPointerCapture={() => { controls.current[item.key] = 0 }}>{item.mark}</button>)}
       </nav>}
-      {mode === 'studio' && studioPlan && !studioDesk && !studioCollage && <div className="world-photo-credit">
+      {mode === 'studio' && studioPlan && !studioDesk && !studioCollage && !studioGoals && <div className="world-photo-credit">
         <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Cottesloe_Beach,_Perth,_Western_Australia_(4431664542).jpg">Cottesloe Beach · Michael Spencer · CC BY 2.0</a>
         <a target="_blank" rel="noreferrer" href="/hemmet/fotokollage/fotokallor.txt">{language === 'sv' ? 'Fotokällor och modellkrediter' : 'Photo and model credits'}</a>
       </div>}
 
       {mode === 'studio' && !studioDesk && (
-        <div hidden={studioCollage}>
+        <div hidden={studioCollage || studioGoals}>
           <button type="button" className="world-desk-pin world-button" aria-label={language === 'sv' ? 'Läs och ladda ner CV' : 'Read and download resumé'}
             ref={element => { deskPins.current.cv = element }} onClick={event => openDialog({ kind: 'cv' }, event.currentTarget)}><PdfIcon /></button>
           <button type="button" className="world-desk-pin world-desk-pin--monitor world-button" title={language === 'sv' ? 'Sätt dig vid datorn' : 'Sit at the computer'} aria-label={language === 'sv' ? 'Sätt dig vid datorn' : 'Sit at the computer'}
@@ -738,14 +753,14 @@ export default function MountainPage() {
             ref={element => { deskPins.current.door = element }} onClick={() => moveTo(entryFrom.current)}><FiLogOut /></button>}
           <button type="button" className="world-desk-pin world-desk-pin--goals world-button"
             ref={element => { deskPins.current.goals = element }} aria-label={goalsLabel} title={goalsLabel}
-            onClick={event => openDialog({ kind: 'goals' }, event.currentTarget)}><FiTarget /></button>
+            onClick={focusGoals}><FiTarget /></button>
           <button type="button" className="world-desk-pin world-desk-pin--collage world-button"
             ref={element => { deskPins.current.collage = element }} aria-label={collageLabel} title={collageLabel} onClick={openCollage}><FiImage /></button>
           <nav className="world-destinations" aria-label={language === 'sv' ? 'I hemmet' : 'At home'}>
             <div className="world-destination-buttons">
               <button type="button" onClick={sitAtDesk}><FiMonitor />Mac</button>
               <button type="button" onClick={event => openDialog({ kind: 'cv' }, event.currentTarget)}><PdfIcon />CV</button>
-              <button type="button" onClick={event => openDialog({ kind: 'goals' }, event.currentTarget)}><FiTarget />{goalsLabel}</button>
+              <button type="button" onClick={studioGoals ? () => setStudioGoals(false) : focusGoals}><FiTarget />{studioGoals ? backToRoomLabel : goalsLabel}</button>
               <button type="button" onClick={openCollage}><FiImage />{collageLabel}</button>
               <button type="button" aria-pressed={studioPlan} onClick={() => {
                 if (walking && document.pointerLockElement === interaction.current) document.exitPointerLock()
@@ -776,10 +791,10 @@ export default function MountainPage() {
 
       {mode === 'studio' && studioDesk && (
         <>
-          <div className={`world-monitor-screen${deskExpanded ? ' world-monitor-screen--expanded' : ''}${compactDesk ? ' world-monitor-screen--compact' : ''}`} ref={deskScreen}>
-            <MacDesk language={language} compact={compactDesk} />
+          <div className={`world-monitor-screen${deskExpanded ? ' world-monitor-screen--expanded' : ''}${compactLayout ? ' world-monitor-screen--compact' : ''}`} ref={deskScreen}>
+            <MacDesk language={language} compact={compactLayout} />
           </div>
-          {!compactDesk && <nav className="world-destinations" aria-label={language === 'sv' ? 'Vid datorn' : 'At the computer'}>
+          {!compactLayout && <nav className="world-destinations" aria-label={language === 'sv' ? 'Vid datorn' : 'At the computer'}>
             <div className="world-destination-buttons">
               <button type="button" aria-pressed={studioWide} onClick={() => setStudioWide(value => !value)}>
                 {studioWide ? <FiMinimize2 /> : <FiMaximize2 />}{studioWide ? (language === 'sv' ? 'Till skärmen' : 'Back to the screen') : (language === 'sv' ? 'Förstora skärmen' : 'Enlarge screen')}
@@ -803,7 +818,9 @@ export default function MountainPage() {
       )}
 
       {loadingVisible && <section className="world-loading-screen" aria-labelledby="world-loading-title" aria-busy={available === 'loading'}>
-        <a className="world-button world-back world-loading-classic-link" href={classicHref}><FiArrowLeft /><span>{classicLabel}</span></a>
+        <a className="world-button world-back world-loading-classic-link" href={classicHref} aria-label={classicLabel} title={classicLabel}>
+          <FiBookOpen aria-hidden="true" /><span>{classicLabel}</span>
+        </a>
         <div className="world-loading-panel">
           <header className="world-loading-heading">
             <p className="world-loading-eyebrow">EDWIN LUNDBÄCK · PORTFOLIO</p>
@@ -817,24 +834,29 @@ export default function MountainPage() {
             <LoadingSkier progress={loadingProgress} />
           </div>
           <LoadingPercent progress={loadingProgress} />
-          <LoadingTips language={language} />
           <div className="world-loading-actions">
             <button type="button" className="world-start-button" disabled={!readyToStart} onClick={() => { setPaused(false); setLoadingVisible(false) }}>
               {language === 'sv' ? 'Starta upplevelsen' : 'Start experience'} <span aria-hidden="true">↗</span>
             </button>
           </div>
+          <LoadingTips language={language} />
         </div>
       </section>}
       {available === 'no' && <div className="world-fallback-action"><IconButton label={experience.heading} onClick={event => openDialog({ kind: 'fallback' }, event.currentTarget)}><FiList /></IconButton></div>}
 
       <div ref={gateMarker} className={`world-gate-marker ${activeGate !== null && activeGate % 2 ? 'world-gate-marker--blue' : ''}`} aria-hidden="true" />
       {selectedItem && activeGate !== null && (
-        <article className={`world-experience ${activeGate % 2 ? 'world-experience--blue' : ''}`} data-panel key={activeGate} aria-labelledby="gate-role">
-          <div className="world-experience-date"><LandmarkIcon name="slalom" /><span>{selectedItem.year}</span></div>
-          <h1 id="gate-role">{selectedItem.role}</h1>
-          <p className="world-company">{selectedItem.company}</p>
-          <p className="world-summary">{selectedItem.description}</p>
-          <button type="button" className="world-read" onClick={event => openDialog({ kind: 'gate', item: selectedItem }, event.currentTarget)}>{experience.readMore}<span aria-hidden="true">↗</span></button>
+        <article className={`world-experience world-gate-card${activeGate % 2 ? ' world-experience--blue' : ''}`} data-panel key={activeGate} aria-labelledby="gate-role">
+          <div className="world-gate-card-body" data-panel>
+            <div className="world-experience-date"><LandmarkIcon name="slalom" /><span>{selectedItem.year}</span></div>
+            <h1 id="gate-role">{selectedItem.role}</h1>
+            <p className="world-company">{selectedItem.company}</p>
+            <p className="world-summary">{selectedItem.description}</p>
+          </div>
+          <button type="button" className="world-read world-gate-read" aria-haspopup="dialog"
+            onClick={event => openDialog({ kind: 'gate', item: selectedItem }, event.currentTarget)}>
+            {experience.readMore}<span aria-hidden="true">↗</span>
+          </button>
         </article>
       )}
 
@@ -909,7 +931,6 @@ export default function MountainPage() {
               </article>
             )}
             {dialog.kind === 'cv' && <ResumeViewer language={language} />}
-            {dialog.kind === 'goals' && <HomeGoals language={language} />}
             {dialog.kind === 'credits' && (
               <article className="world-role-details world-model-credits">
                 <span className="world-role-date">EDWIN LUNDBÄCK · 3D ASSETS</span>

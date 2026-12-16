@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { FiX } from 'react-icons/fi'
 import type { ExpItem } from './ExperienceCard'
 
 interface Props {
@@ -40,15 +41,16 @@ export default function ExperienceModal({ item, closeLabel, onClose }: Props) {
         }}
       >
         <button
+          type="button"
           onClick={onClose}
           aria-label={closeLabel}
           style={{
             position: 'absolute', top: '1rem', right: '1rem', width: '2rem', height: '2rem',
             borderRadius: '50%', border: '1px solid var(--color-border)',
             background: 'transparent', color: 'var(--color-text)', cursor: 'pointer',
-            fontSize: '1.2rem', lineHeight: 1,
+            display: 'grid', placeItems: 'center', padding: 0,
           }}
-        >×</button>
+        ><FiX size={16} aria-hidden="true" /></button>
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.7rem', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.5rem' }}>{item.year}</p>
         <h3 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 'clamp(1.8rem, 4vw, 2.5rem)', lineHeight: 1.1, color: 'var(--color-text)', marginBottom: '0.2rem' }}>{item.role}</h3>
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.8rem', marginBottom: '1.5rem' }}>{item.company}</p>

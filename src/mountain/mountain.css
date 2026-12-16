@@ -125,8 +125,7 @@ html[data-theme='light'] .world-celestial { background: #fff6d4; opacity: 0.94; 
 .world-loading-input-accent { stroke: #fff0c8; stroke-width: 2; }
 .world-loading-key-labels { fill: #f2e7d0; stroke: none; font-size: 9px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .world-loading-tips p { max-width: 28ch; margin: 0; color: #c4cfdb; font-size: clamp(12px, 1.18vw, 14px); line-height: 1.6; }
-.world-loading-touch-tip { display: none; }
-.world-loading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px; margin-top: clamp(12px, 2.6svh, 25px); }
+.world-loading-actions { display: flex; justify-content: center; margin-top: 6px; }
 .world-start-button { display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-height: 43px; padding: 0 17px; border: 1px solid #e8d1a2; border-radius: 6px; color: #1b2534; background: #e4cfaa; font-size: 13px; font-weight: 700; transition: background 160ms ease, transform 160ms ease; }
 .world-start-button:disabled { opacity: .46; cursor: default; }
 .world-start-button:enabled:hover { transform: translateY(-1px); background: #f0dfbf; }
@@ -148,9 +147,8 @@ html[data-theme='light'] .world-celestial { background: #fff6d4; opacity: 0.94; 
   60%, 73% { transform: rotate(-68deg); }
 }
 @keyframes world-spin { to { transform: rotate(360deg); } }
-@media (max-width: 700px) { .world-loading-screen { padding-inline: 21px; } .world-loading-panel { padding-top: 95px; padding-bottom: 26px; gap: 8px; } .world-loading-tips { gap: 10px; margin-top: 19px; } .world-loading-tips > div { padding: 12px 0; } .world-loading-tip-icon { width: 89px; } .world-loading-actions { margin-top: 9px; } }
-@media (max-width: 480px) { .world-loading-tips { grid-template-columns: 1fr; gap: 0; } }
-@media (max-width: 560px) { .world-classic-link span { display: none; } }
+@media (max-width: 700px) { .world-loading-screen { padding-inline: 21px; } .world-loading-panel { padding-top: 80px; padding-bottom: 30px; gap: 10px; } }
+@media (max-width: 700px), (pointer: coarse) { .world-loading-tips { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .world-loading-screen, .world-loading-progress > span, .world-loading-skier, .world-skier-torso, .world-skier-arm, .world-skier-grip { transition: none; animation: none; }
   .world-loading-counter { display: none; }
@@ -174,9 +172,12 @@ html[data-theme='light'] .world-celestial { background: #fff6d4; opacity: 0.94; 
 .world-button {
   display: inline-grid;
   place-items: center;
+  place-content: center;
   flex: 0 0 auto;
   width: 43px;
   height: 43px;
+  padding: 0;
+  line-height: 1;
   border: 1px solid var(--line);
   background: var(--control);
   color: var(--ink);
@@ -185,7 +186,8 @@ html[data-theme='light'] .world-celestial { background: #fff6d4; opacity: 0.94; 
   pointer-events: auto;
   transition: background 150ms, transform 150ms;
 }
-.world-button svg { width: 18px; height: 18px; }
+.world-button > svg { width: 18px; height: 18px; }
+:is(.world-button, .world-pin, .desk-window-controls button) > svg { display: block; flex-shrink: 0; margin: 0; }
 .world-button.world-back {
   display: inline-flex;
   width: auto;
@@ -202,9 +204,11 @@ html[data-theme='light'] .world-celestial { background: #fff6d4; opacity: 0.94; 
   z-index: 2;
   display: grid;
   place-items: center;
+  place-content: center;
   visibility: hidden;
   width: 39px;
   height: 39px;
+  padding: 0;
   transform: translate(-50%, calc(-100% - 5px));
   background: var(--control);
   color: var(--ink);
@@ -305,19 +309,29 @@ html[data-theme='light'] .world-pin--future { color: #955430; }
 .world-summary { color: var(--soft); font-size: 0.80rem; line-height: 1.56; margin: 10px 0 12px; }
 .world-read { display: inline-flex; gap: 7px; align-items: center; min-height: 30px; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 0; color: var(--ink); font-size: 0.79rem; font-weight: 700; }
 .world-read:hover { color: var(--gate); border-color: var(--gate); }
+.world-gate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100svh - var(--card-top) - 70px);
+}
+.world-gate-card-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.world-gate-read {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--control);
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.world-gate-read:hover { background: var(--control-hover); }
 @keyframes world-reveal { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 
 .world-steps { position: absolute; z-index: 2; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; white-space: nowrap; }
-.world-steps > .world-button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  line-height: 1;
-}
-.world-steps > .world-button > svg { display: block; flex-shrink: 0; margin: 0; }
+.world-steps > .world-button { width: 42px; height: 42px; }
 .world-steps > .world-replay > svg { translate: 0.75px 0; }
 .world-steps .world-next { animation: world-nudge 1.8s 1s ease-in-out 2; }
 @keyframes world-nudge { 50% { transform: translateY(4px); } }
@@ -395,6 +409,7 @@ html[data-theme='light'] .world-pin--future { color: #955430; }
     overflow-y: auto;
   }
   .world-experience h1 { font-size: clamp(1.55rem, 7vw, 2.6rem); }
+  .world-experience.world-gate-card { overflow: visible; }
   .world-experience::after { display: none; }
   .world-summary { margin: 7px 0 4px; }
   .world-steps { bottom: max(12px, env(safe-area-inset-bottom)); gap: 6px; }
@@ -1066,11 +1081,17 @@ html[data-theme='light'] .mountain-world.mountain-world--studio .world-sky {
 .desk-browser-start > svg { width: 38px; height: 38px; color: #5478ab; }
 .desk-browser-start > div, .desk-browser-external { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .desk-browser-external h3 { flex-basis: 100%; }
-.desk-browser-start button, .desk-search-results header button {
+.desk-browser-start :is(button, a), .desk-search-results header button {
   display: inline-flex; gap: 5px; align-items: center; padding: 7px 10px;
   border: 1px solid #d5deec; border-radius: 6px; background: #f3f6fb; color: #324767; font: inherit;
 }
-.desk-browser-start button:hover, .desk-search-results header button:is(:hover, [aria-pressed='true']) { background: #e5edfa; }
+.desk-browser-start :is(button, a):hover, .desk-search-results header button:is(:hover, [aria-pressed='true']) { background: #e5edfa; }
+.desk-browser-start a { text-decoration: none; }
+.desk-google { max-width: 500px; padding-top: clamp(24px, 8cqh, 72px); }
+.desk-google h3 { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 15px; }
+.desk-google h3 svg { color: #365d96; }
+.desk-google form { display: grid; justify-items: center; gap: 12px; }
+.desk-google .desk-browser-address { width: 100%; padding: 8px 11px; }
 .desk-web-frame, .desk-search-results { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; }
 .desk-web-frame > div, .desk-search-results > header {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -1088,10 +1109,9 @@ html[data-theme='light'] .mountain-world.mountain-world--studio .world-sky {
 .desk-wiki-results li small { display: block; margin-top: 3px; color: #526179; }
 .desk-linkedin-profile { display: grid; justify-items: start; gap: 13px; max-width: 470px; padding-top: clamp(18px, 5cqh, 40px); }
 .desk-linkedin-profile header { display: flex; align-items: center; gap: 13px; }
-.desk-linkedin-profile header img { width: 62px; height: 62px; object-fit: cover; border-radius: 50%; }
+.desk-linkedin-profile header img { width: 62px; height: 62px; object-fit: cover; border: 1px solid #a98a5c; border-radius: 12px; background: #0a0e1a; }
 .desk-linkedin-profile header p { margin: 4px 0 0; }
 .desk-profile-source { display: flex; align-items: center; gap: 6px; color: #12669e; font-weight: 680; }
-.desk-linkedin-profile small { color: #526179; }
 .desk-web-heading { display: flex; align-items: center; gap: 10px; }
 .desk-web-heading > svg, .desk-web-heading > img { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 8px; }
 .desk-web-page h3 { margin: 0; font-size: 1.18rem; }
@@ -1565,8 +1585,8 @@ html[data-theme='light'] .mountain-world.mountain-world--studio .world-sky {
   grid-auto-flow: row;
   gap: 6px;
 }
-.desk-desktop--compact .desk-items > button { grid-area: auto; width: 100%; min-width: 0; }
-.desk-desktop--compact .desk-items > button > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+.desk-desktop--compact .desk-items > :is(button, a) { grid-area: auto; width: 100%; min-width: 0; }
+.desk-desktop--compact .desk-items > :is(button, a) > span:last-child { white-space: normal; overflow-wrap: anywhere; }
 .desk-desktop--compact .desk-dock {
   position: relative;
   inset: auto;
@@ -1600,8 +1620,8 @@ html[data-theme='light'] .mountain-world.mountain-world--studio .world-sky {
   .world-toolbar-start, .world-toolbar-end { gap: 4px; }
   .world-toolbar-start { flex: 0 0 auto; }
   .world-toolbar-end { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
-  .world-toolbar .world-back { width: 44px; padding: 0; }
-  .world-toolbar .world-back span { display: none; }
+  .world-button.world-back { display: inline-grid; width: 44px; padding: 0; border-radius: 50%; }
+  .world-button.world-back > span { display: none; }
   .world-toolbar .world-zoom { position: absolute; right: 0; top: 50px; }
   .mountain-world:is(.mountain-world--map, .mountain-world--studio) .world-destinations { width: min(calc(100% - 24px), 435px); }
   .mountain-world:is(.mountain-world--map, .mountain-world--studio) .world-destination-buttons { display: grid; width: 100%; gap: 3px; border-radius: 16px; }
@@ -1627,8 +1647,6 @@ html[data-theme='light'] .mountain-world.mountain-world--studio .world-sky {
 
 @media (pointer: coarse) {
   .world-future-zone { pointer-events: none; }
-  .world-loading-desktop-tip { display: none; }
-  .world-loading-touch-tip { display: inline; }
   .world-walk-controls { left: max(12px, env(safe-area-inset-left)); grid-template-columns: repeat(3, 44px); }
   .world-walk-controls .world-button { width: 44px; height: 44px; }
 }

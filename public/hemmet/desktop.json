@@ -4,5 +4,8 @@
   ],
   "videos": [],
   "articles": [],
-  "goals": { "en": [], "sv": [] }
+  "goals": {
+    "en": ["Vätternrundan 2026", "Vansbrosimmet 2026"],
+    "sv": ["Vätternrundan 2026", "Vansbrosimmet 2026"]
+  }
 }

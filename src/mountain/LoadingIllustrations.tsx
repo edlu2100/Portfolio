@@ -94,8 +94,7 @@ export function LoadingTips({ language }: { language: Language }) {
           <MouseSymbol x={40} y={7} />
           <path d="M29 24H13m5-5-5 5 5 5m57-5h16m-5-5 5 5-5 5" />
         </svg>
-        <p><span className="world-loading-desktop-tip">{sv ? 'Dra kartan för att rotera. Scrolla för att zooma.' : 'Drag the map to rotate. Scroll to zoom.'}</span>
-          <span className="world-loading-touch-tip">{sv ? 'Dra kartan för att rotera. Nyp med två fingrar eller använd zoomknapparna.' : 'Drag the map to rotate. Pinch or use the zoom buttons.'}</span></p>
+        <p>{sv ? 'Dra kartan för att rotera. Scrolla för att zooma.' : 'Drag the map to rotate. Scroll to zoom.'}</p>
       </div>
       <div>
         <svg className="world-loading-tip-icon" viewBox="0 0 104 52" aria-hidden="true">
@@ -105,8 +104,7 @@ export function LoadingTips({ language }: { language: Language }) {
           <rect x="77" y="24" width="18" height="18" rx="4" />
           <path d="M68 33h-8m3-3-3 3 3 3m19-3h8m-3-3 3 3-3 3" />
         </svg>
-        <p><span className="world-loading-desktop-tip">{sv ? 'Scrolla nedåt för att åka. Styr med vänster och höger pil.' : 'Scroll down to ski. Steer with the left and right arrow keys.'}</span>
-          <span className="world-loading-touch-tip">{sv ? 'Svep uppåt för att åka vidare. Svep åt sidan för att styra.' : 'Swipe up to ski on. Swipe sideways to steer.'}</span></p>
+        <p>{sv ? 'Scrolla nedåt för att åka. Styr med vänster och höger pil.' : 'Scroll down to ski. Steer with the left and right arrow keys.'}</p>
       </div>
       <div>
         <svg className="world-loading-tip-icon" viewBox="0 0 104 52" aria-hidden="true">
@@ -122,8 +120,7 @@ export function LoadingTips({ language }: { language: Language }) {
           </g>
           <MouseSymbol x={73} y={10} />
         </svg>
-        <p><span className="world-loading-desktop-tip">{sv ? 'Dra för att titta runt. Välj Börja gå och använd WASD eller piltangenterna.' : 'Drag to look around. Select Start walking and use WASD or the arrow keys.'}</span>
-          <span className="world-loading-touch-tip">{sv ? 'Dra för att titta runt. Välj Börja gå och håll in pilarna på skärmen.' : 'Drag to look around. Select Start walking and hold the on-screen arrows.'}</span></p>
+        <p>{sv ? 'Dra för att titta runt. Välj Börja gå och använd WASD eller piltangenterna.' : 'Drag to look around. Select Start walking and use WASD or the arrow keys.'}</p>
       </div>
     </div>
   )

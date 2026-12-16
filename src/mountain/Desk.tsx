@@ -197,7 +197,7 @@ export function MacDesk({ language, compact = false }: { language: Language; com
   const resizeDrag = useRef<{ id: number; x: number; y: number; rect: WindowRect; edge: ResizeEdge } | null>(null)
   const fileMenu = useRef<HTMLButtonElement>(null)
   const windowMenu = useRef<HTMLButtonElement>(null)
-  const launcher = useRef<HTMLButtonElement | null>(null)
+  const launcher = useRef<HTMLElement | null>(null)
   const windowTitle = useRef<HTMLHeadingElement>(null)
   const windowBody = useRef<HTMLDivElement>(null)
   const projectFiles = useRef(new Map<number, HTMLButtonElement>())
@@ -256,7 +256,7 @@ export function MacDesk({ language, compact = false }: { language: Language; com
     return () => observer.disconnect()
   }, [])
 
-  function openApp(next: DeskApp, button: HTMLButtonElement | null) {
+  function openApp(next: DeskApp, button: HTMLElement | null) {
     launcher.current = button
     setMenu(null)
     if (app === next) {
@@ -422,7 +422,13 @@ export function MacDesk({ language, compact = false }: { language: Language; com
       {(['messages', 'mail', 'contacts', 'spotify'] as const).map(item =>
         <button key={item} type="button" onClick={event => openApp(item, event.currentTarget)}><DeskIcon kind={item} /><span>{apps[item]}</span></button>
       )}
-      <button className="desk-linkedin" type="button" onClick={event => openWebsite(linkedInPage, event.currentTarget)}><DeskIcon kind="linkedin" /><span>LinkedIn</span></button>
+      <a className="desk-linkedin" href={linkedInPage.href} target="_blank" rel="noreferrer"
+        aria-label={sv ? 'Öppna LinkedIn i en ny flik' : 'Open LinkedIn in a new tab'}
+        onClick={event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          visitWeb(linkedInPage)
+          openApp('browser', event.currentTarget)
+        }}><DeskIcon kind="linkedin" /><span>LinkedIn</span></a>
     </nav>
     </div>
     {app && <section className={`desk-window desk-window--${app}${maximized ? ' desk-window--maximized' : ''}${resizing ? ' desk-window--resizing' : ''}`} role="dialog" aria-labelledby="desk-app-title" ref={panelRef} hidden={minimized}

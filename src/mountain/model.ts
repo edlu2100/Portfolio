@@ -18,6 +18,7 @@ const blue = '#3478bf'
 
 export function createMountain(closure: boolean, gateCount: number, signal: AbortSignal, terrainAsset?: THREE.Mesh) {
   const world = new THREE.Group()
+  const walkObstacles: { x: number; z: number; radius: number }[] = []
   const terrain = terrainAsset ?? createTerrain(gateCount)
   paintFrozenLake(terrain.geometry)
   const cable = createCable()
@@ -125,6 +126,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
 
   function pistePole(x: number, z: number, height: number, color: string) {
     const y = surface(x, z)
+    walkObstacles.push({ x, z, radius: 0.39 })
     box(world, x, y + height * 0.5, z, 0.083, height, 0.083, color)
     box(world, x, y + height * 0.96, z, 0.103, 0.092, 0.103, cream)
     return y
@@ -293,7 +295,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     const target = approachPoint(progress + 0.12)
     lightPost(post.x, post.z, target.x, target.z, 3.38, 63)
   }
-  lightPost(13.3, 25.8, 14.5, 21.2, 3.45, 54)
+  lightPost(13.3, 25.8, 15.6, 21.5, 3.45, 54)
   lightPost(-13.1, -24.9, -15.1, -26.6, 3.45, 54)
 
   function station(x: number, z: number, scale: number, turn = 0, wall = '#8a655f', roof = '#52708a', hasFoundation = true) {
@@ -344,13 +346,17 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
   }
 
   station(finishCabin.x, finishCabin.z, 1.04)
+  walkObstacles.push({ ...finishCabin, radius: 1.65 })
   station(summitLodge.x, summitLodge.z, summitLodge.scale, summitLodge.turn, '#826761', undefined, false)
+  walkObstacles.push({ x: summitLodge.x, z: summitLodge.z, radius: 1.55 })
   station(-19.1, 8.3, 0.66)
+  walkObstacles.push({ x: -19.1, z: 8.3, radius: 1.12 })
 
   const wallColors = ['#9a6762', '#667f85', '#99795d', '#a16e64']
   const village = villagePlots
   let studioEntrance = new THREE.Vector3()
   village.forEach(({ x, z, scale, turn }, index) => {
+    walkObstacles.push({ x, z, radius: scale * 1.53 })
     const studio = index === 1
     const chalet = station(x, z, scale, turn, studio ? '#476e6a' : wallColors[index % wallColors.length], studio ? '#385767' : undefined)
     if (!studio) return
@@ -375,6 +381,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
   mine.position.set(minePoint.x, mineFloor + 0.04, minePoint.z)
   mine.rotation.y = Math.PI
   world.add(mine)
+  walkObstacles.push({ x: minePoint.x, z: minePoint.z, radius: 1.72 })
   const mineStone = new THREE.IcosahedronGeometry(1, 0)
   for (const [x, y, z, sx, sy, sz] of [
     [-1.31, 0.84, -0.38, 1.45, 1.26, 1.31], [1.42, 0.88, -0.40, 1.42, 1.37, 1.29],
@@ -463,6 +470,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     const posts = Array.from({ length: 7 }, (_, index) => {
       const { x, z } = roadPoint(start + index * 0.0038, offset)
       const y = surface(x, z)
+      walkObstacles.push({ x, z, radius: 0.52 })
       box(world, x, y + 0.42, z, 0.12, 0.84, 0.12, '#907d68')
       return new THREE.Vector3(x, y, z)
     })
@@ -477,6 +485,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
   const wheelGeo = new THREE.TorusGeometry(cableRadius - 0.075, 0.075, 5, 28)
   const wheels = [cable.bottom, cable.top].map((center, index) => {
     const floor = surface(center.x, center.z)
+    walkObstacles.push({ x: center.x, z: center.z, radius: 0.64 })
     if (index === 0) box(world, center.x, floor + 0.08, center.z, 0.56, 0.16, 0.56, '#bbc8da')
     rod(world, new THREE.Vector3(center.x, floor, center.z), center, 0.24, metal)
     const wheel = new THREE.Group()
@@ -497,6 +506,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     const left = cable.line(progress, false)
     const right = cable.line(progress, true)
     const center = left.clone().lerp(right, 0.5)
+    walkObstacles.push({ x: center.x, z: center.z, radius: 0.64 })
     const floor = surface(center.x, center.z)
     box(world, center.x, floor + 0.2, center.z, 0.92, 0.4, 0.92, '#bbc8da')
     rod(world, new THREE.Vector3(center.x, floor, center.z), center.clone().add(new THREE.Vector3(0, 0.2, 0)), 0.166, metal)
@@ -654,6 +664,8 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     tree, distance: Math.min(...fencePosts.map(post => Math.hypot(tree.x - post.x, tree.z - post.z))),
   })).sort((a, b) => a.distance - b.distance).slice(0, 2).map(item => item.tree))
   const visibleTrees = treeSpots.filter(tree => !obstructingTrees.has(tree))
+  for (const tree of visibleTrees) walkObstacles.push({ x: tree.x, z: tree.z, radius: 0.35 + tree.size * 0.11 })
+  if (closure) for (const post of avalanchePosts) walkObstacles.push({ ...post, radius: 0.56 })
 
   const treeDummy = new THREE.Object3D()
   const cone = new THREE.ConeGeometry(1, 1, 5)
@@ -694,6 +706,7 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     if (Math.hypot(x - minePoint.x, z - minePoint.z) < 3.82) continue
     const rock = new THREE.Mesh(rockGeometry, material(rockFaces[i % rockFaces.length]))
     const width = 0.28 + random() * 1.06
+    walkObstacles.push({ x, z, radius: width * 0.52 + 0.3 })
     rock.position.set(x, surface(x, z) - 0.09, z)
     rock.scale.set(width, width * (0.56 + random() * 0.58), width * 0.9)
     rock.rotation.set(random(), random() * Math.PI, random() * 0.5)
@@ -723,5 +736,5 @@ export function createMountain(closure: boolean, gateCount: number, signal: Abor
     world.add(group)
   }
 
-  return { world, terrain, cabins, cable, wheels, fixtures, lamps, gates, cyclist, pedalBicycle, updateWildlife, surface, studioEntrance, entrancePin, riderPaths }
+  return { world, terrain, cabins, cable, wheels, fixtures, lamps, gates, cyclist, wildlife, pedalBicycle, updateWildlife, surface, studioEntrance, entrancePin, riderPaths, walkObstacles }
 }
